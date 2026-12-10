@@ -158,6 +158,11 @@ details.mx-card > summary { cursor: pointer; font: 500 11px/1.2 var(--mx-mono); 
   .mx-status, .mx-scen, .mx-grid.mx-g2 { grid-template-columns: 1fr; }
   .mx-ribbon { grid-template-columns: 1fr 1fr; }
   .mx-top { position: static; }
+  .mx-role-advisor .mx-rail { display: none; }
+  .mx-top { padding: 8px 10px; gap: 8px; }
+  .mx-top > .mx-tag, .mx-top .mx-ctx .mx-chip:nth-child(n+2) { display: none; }
+  .mx-role select, .mx-toggle { height: 32px; font-size: 12px; }
+  .mx-banner { padding: 6px 10px; font-size: 9.5px; }
   .mx-bottom { display: flex; position: fixed; bottom: 8px; left: 8px; right: 8px; z-index: 6; background: var(--mx-card); border: 1px solid var(--mx-line); border-radius: 16px; backdrop-filter: blur(18px); overflow: hidden; }
   .mx-bottom a { flex: 1; text-align: center; padding: 12px 4px; color: var(--mx-text2); text-decoration: none; font-size: 12px; font-weight: 500; }
   .mx-bottom a.mx-sell { color: #140a04; background: var(--mx-accent); font-weight: 700; }

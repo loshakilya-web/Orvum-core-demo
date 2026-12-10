@@ -75,6 +75,7 @@ const noRights = (what) => `<div class="mx-noaccess"><div class="mx-eyebrow">Acc
 export function render() {
   const role = state.role; const { path, params } = parse();
   document.body.classList.toggle('mx-simple', state.simple);
+  document.body.className = document.body.className.replace(/\bmx-role-\S+/g, '').trim() + ` mx-role-${role}`;
   document.getElementById('mx-top').innerHTML = header(role);
   document.getElementById('mx-rail').innerHTML = rail(role, path);
   bottom(role, path);

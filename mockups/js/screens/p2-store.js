@@ -1,27 +1,34 @@
-// [Проект] / Mockup — Package 2: Store Operations & Stock (Store Home, Receiving & Stock, Receiving Queue, Stores,
+// [Project] / Mockup — Package 2: Store Operations & Stock (Store Home, Receiving & Stock, Receiving Queue, Stores,
 // Sales & Till, Sell, Team & Academy). Every figure is read through read(); a field a role may not see is already cut
 // there. These screens never render purchase cost, gross profit, gross margin or stock value, and a store manager never
 // gets another store (read() restricts it; the screens also render no comparison UI for that role).
 import { read, can, fmt, routeAllowed, storesFor, AccessDenied } from '../access.js';
 import { closeTask } from '../actions.js';
 import { AS_OF } from '../data.js';
-import { screen, card, kpi, table, tag, link, btn, noSource, noOps, noAccess, eur, eurNet, esc, bindRows } from '../ui.js';
+import { screen, card, kpi, table, tag, link, btn, noSource, noOps, noAccess, eur, eurNet, esc, bindRows, proj } from '../ui.js';
 
 const TODAY = AS_OF.snapshot.slice(0, 10);
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const sum = (rows, k) => rows.reduce((a, r) => a + (r[k] ?? 0), 0);
 const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : null);
-const dmy = (iso) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}` : '—');
+const dmy = (iso) => (iso ? `${Number(iso.slice(8, 10))} ${MON[Number(iso.slice(5, 7)) - 1]}` : '—');
 const hm = (iso) => (iso && iso.length > 10 ? iso.slice(11, 16) : '—');
-const stamp = (iso) => (iso ? `${dmy(iso)} ${hm(iso)}` : '—');
+const stamp = (iso) => (iso ? `${dmy(iso)}, ${hm(iso)}` : '—');
 const minutesBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 60000);
-/** A secondary block may be refused for this role: that is a «Нет прав» state, never a 0. The main data still throws. */
+const daysSince = (iso) => Math.round((Date.parse(TODAY) - Date.parse(iso)) / 864e5);
+/** A secondary block may be refused for this role: that is a "No access" state, never a 0. The main data still throws. */
 function attempt(fn) { try { return { ok: true, v: fn() }; } catch (e) { if (e instanceof AccessDenied) return { ok: false, what: e.what }; throw e; } }
 const sourceOf = (role, id) => read(role, 'sources').find((s) => s.id === id);
+const section = (title) => `<div class="mx-eyebrow" style="margin:22px 0 10px">${esc(title)}</div>`;
+const gap = '<div style="height:14px"></div>';
+/** An empty state inside a KPI tile: readable, not headline-sized. */
+const kEmpty = (txt) => `<span style="font-size:14px;font-weight:500">${noOps(txt)}</span>`;
+const KPI4 = 'style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))"';
 
-const SHIFT_STATE = { open: ['Открыта', 'warn'], closed_reconciled: ['Закрыта и сверена', 'good'], no_source: ['Нет источника', 'bad'] };
+const SHIFT_STATE = { open: ['Open', 'warn'], closed_reconciled: ['Closed & reconciled', 'good'], no_source: ['No source', 'bad'] };
 const shiftTag = (s) => { const [t, k] = SHIFT_STATE[s.state] ?? [s.state, '']; return tag(t, k); };
-const STAGE = { expected: 'Ожидается', in_transit: 'В транзите', received: 'Физически получено (на рампе)' };
-const TASK_STATE = { new: 'Новая', in_progress: 'В работе', blocked: 'Заблокирована', done: 'Выполнена' };
+const STAGE = { expected: 'Expected', in_transit: 'In transit', received: 'On the ramp' };
+const TASK_STATE = { new: 'New', in_progress: 'In progress', blocked: 'Blocked', done: 'Done' };
 const shortfalls = (sh) => (sh.lines ?? []).filter((l) => l.counted !== l.expected);
 
 // ───────────────────────────── Store Home ─────────────────────────────
@@ -40,86 +47,94 @@ function storeHome({ role, simple }) {
   const pos = sourceOf(role, 'pos');
   const clients = attempt(() => read(role, 'clients').filter((c) => c.store === sid));
 
-  // 1. Today in my store
+  // 1. Today in my store: the main deviation is the hero.
   let today;
   if (!todayShift) {
     const expected = ships.filter((s) => s.stage !== 'received');
-    today = card('Сегодня в моём магазине', `<p>${tag('Смена ещё не открыта', 'info')} План дня, ожидаемые поставки и визиты — без «падения продаж» до открытия смены.</p>
-      ${expected.length ? `<ul class="mx-list">${expected.map((s) => `<li>${esc(s.id)} · ${esc(fmt.brand(s.brand))} · ${esc(STAGE[s.stage])} · срок ${dmy(s.due)}</li>`).join('')}</ul>` : noOps('Ожидаемых поставок нет')}
-      <div class="mx-actions">${link('/till', 'Открыть смену')}</div>`, { hero: true });
+    today = card('Today in my store', `<p class="mx-big">Shift not opened yet</p>
+      <p class="mx-muted">Day plan, expected deliveries and visits. No "sales drop" before the shift opens.</p>
+      ${expected.length ? `<ul class="mx-list">${expected.map((s) => `<li class="mx-row"><span><b>${esc(s.id)}</b> · ${esc(fmt.brand(s.brand))} · due ${dmy(s.due)}</span>${tag(STAGE[s.stage], 'info')}</li>`).join('')}</ul>` : noOps('No deliveries expected')}
+      <div class="mx-actions">${link('/till', 'Open shift', 'mx-btn mx-primary')}</div>`, { hero: true });
   } else {
     const v = todayShift.variance;
     const synced = todayShift.state !== 'no_source';
-    today = card('Сегодня в моём магазине', `
-      <div class="mx-row"><span>Смена <b>${esc(todayShift.id)}</b> · кассир ${esc(fmt.person(todayShift.cashier))}</span>${shiftTag(todayShift)}</div>
-      <p class="mx-muted">POS обновлён: ${esc(stamp(pos?.freshness))}${synced ? '' : ' · рассинхрон POS: финальное закрытие смены заблокировано'}</p>
-      ${v ? `<div class="mx-card mx-hero" style="margin-top:8px">
-          <div class="mx-row"><b>Терминал не сходится с кассой</b>${tag('Отклонение', 'bad')}</div>
-          <p>${esc(v.cause)}.</p>
-          <p>Разница по карте: <b>${eur(v.amount)}</b> <span class="mx-muted">сумма платежа, с НДС</span> (без НДС ${eur(fmt.netOf(v.amount))}, НДС ${eur(v.amount - fmt.netOf(v.amount))})</p>
-          <p class="mx-muted">Открытие расхождения ≠ списание или возврат. Закрытие смены заблокировано до корректировки.</p>
-          <div class="mx-actions">${link(`/till?shift=${todayShift.id}`, 'Разобрать расхождение', 'mx-btn mx-primary')}${link('/till', 'Открыть EOD-сверку')}${link('/tasks', 'Передать задачу')}</div>
-        </div>` : `<p>${noOps('Отклонений по смене не зафиксировано')}</p><div class="mx-actions">${link(`/till?shift=${todayShift.id}`, 'Открыть EOD-сверку')}</div>`}`, { hero: true });
+    const overdueN = clients.ok ? clients.v.reduce((a, c) => a + c.promises.filter((p) => p.state === 'overdue').length, 0) : null;
+    const shiftLine = `<div class="mx-row"><span>Shift <b>${esc(todayShift.id)}</b> · cashier ${esc(fmt.person(todayShift.cashier))}</span>${shiftTag(todayShift)}</div>
+      <p class="mx-muted" style="margin-top:8px">POS updated ${esc(stamp(pos?.freshness))}${synced ? '' : ' · POS out of sync: final shift close is blocked'}</p>
+      <div class="mx-kpis" style="margin-top:12px;grid-template-columns:repeat(3,minmax(0,1fr))">${kpi('On ramp', ramp.length ? String(ramp.length) : kEmpty('None'), 'shipments')}${kpi('Tasks', tasks.length ? String(tasks.length) : kEmpty('None'), 'open')}${kpi('Overdue', overdueN == null ? noAccess('promises') : overdueN ? String(overdueN) : kEmpty('None'), 'promises')}</div>`;
+    if (v) {
+      const net = fmt.netOf(v.amount);
+      today = `<div class="mx-grid mx-g2">${card('Deviation · terminal vs till', `
+        <p class="mx-big">Card terminal is ${eur(v.amount)} off the till</p>
+        <p>${esc(v.cause)}.</p>
+        <p>Card difference <b>${eur(v.amount)}</b> <span class="mx-muted">incl. VAT</span> · ${eur(net)} <span class="mx-muted">excl. VAT</span> · VAT ${eur(v.amount - net)}</p>
+        <p class="mx-muted">Opening a discrepancy is not a write-off or a refund. Shift close stays blocked until it is corrected.</p>
+        <div class="mx-actions">${link(`/till?shift=${todayShift.id}`, 'Resolve discrepancy', 'mx-btn mx-primary')}${link('/till', 'Open EOD reconciliation')}${link('/tasks', 'Hand over as task')}</div>`,
+      { hero: true, extra: `${tag('Close blocked', 'bad')} ` })}
+        ${card('Today in my store', shiftLine)}</div>`;
+    } else {
+      today = card('Today in my store', `${shiftLine}<p>${noOps('No shift deviations recorded')}</p>
+        <div class="mx-actions">${link(`/till?shift=${todayShift.id}`, 'Open EOD reconciliation')}</div>`, { hero: true });
+    }
   }
 
-  // 2. Store KPIs (revenue with its VAT base; net and VAT separately; no cost-side figures exist in this read)
+  // 2. Store KPIs: revenue with its VAT base; net and VAT separately; no cost-side figure exists in this read.
   const net = sum(sales, 'net'); const vat = sum(sales, 'vat'); const grossNet = sum(sales, 'grossNet');
   const disc = sum(sales, 'discountNet'); const ret = sum(sales, 'returnsNet'); const units = sum(sales, 'units'); const plan = sum(sales, 'planNet');
-  const closeStatus = !todayShift ? 'Смена не открыта' : todayShift.state === 'closed_reconciled' ? 'Закрыта и сверена'
-    : todayShift.variance ? 'Открыта · закрытие заблокировано расхождением' : todayShift.state === 'no_source' ? 'Нет источника' : 'Открыта';
-  const kpis = sales.length ? `<div class="mx-kpis">
-      ${kpi('Чистая выручка (без НДС)', eurNet(net), `после скидок и возвратов · сезон ${AS_OF.season} по ${AS_OF.week}`)}
-      ${kpi('НДС (отдельно)', eur(vat), 'с чистой выручки, не входит в сумму слева')}
-      ${kpi('Продажи по полной цене (без НДС)', eurNet(grossNet), 'до скидок и возвратов')}
-      ${kpi('Скидки (без НДС)', disc ? eurNet(disc) : noOps('Скидок не зафиксировано'))}
-      ${kpi('Возвраты (без НДС)', ret ? eurNet(ret) : noOps('Возвратов не зафиксировано'))}
-      ${kpi('Продано, шт.', String(units))}
-      ${kpi(`Sell-out vs цель · сезон ${AS_OF.season}`, fmt.pct(pct(net, plan)), `факт ${fmt.eur(net)} против плана ${fmt.eur(plan)}, обе суммы без НДС`)}
-      ${kpi('Статус закрытия смены', esc(closeStatus))}
-    </div>` : noOps('Продаж за период не зафиксировано');
+  const closeStatus = !todayShift ? 'Shift not opened' : todayShift.state === 'closed_reconciled' ? 'Closed & reconciled'
+    : todayShift.variance ? 'Blocked' : todayShift.state === 'no_source' ? 'No source' : 'Open';
+  const closeNote = todayShift?.variance ? 'shift open · discrepancy to resolve' : '';
+  const kpis = sales.length ? `<div class="mx-kpis" ${KPI4}>
+      ${kpi('Net sales · excl. VAT', eur(net), 'after discounts and returns')}
+      ${kpi('VAT · separate', eur(vat), 'not included in net sales')}
+      ${kpi('Full-price sales · excl. VAT', eur(grossNet), 'before discounts and returns')}
+      ${kpi('Discounts · excl. VAT', disc ? eur(disc) : kEmpty('No discounts recorded'))}
+      ${kpi('Returns · excl. VAT', ret ? eur(ret) : kEmpty('No returns recorded'))}
+      ${kpi('Units sold', String(units), 'season to date')}
+      ${kpi(`Sell-out vs target · ${AS_OF.season}`, fmt.pct(pct(net, plan)), `${fmt.eur(net)} vs ${fmt.eur(plan)}, both excl. VAT`)}
+      ${kpi('Shift close', esc(closeStatus), closeNote)}
+    </div>` : noOps('No sales recorded for the period');
 
   // 3. Needs the manager's attention
   const overdue = clients.ok ? clients.v.flatMap((c) => c.promises.filter((p) => p.state === 'overdue').map((p) => ({ c, p }))) : [];
-  const promisesHtml = !clients.ok ? noAccess(`клиентские обещания команды (${clients.what})`)
-    : overdue.length ? `<ul class="mx-list">${overdue.map(({ c, p }) => `<li class="mx-row"><span><b>${esc(c.name)}</b> · ${esc(p.text)} · продавец ${esc(fmt.person(c.advisor))}</span>
-        <span>${tag(`Просрочено с ${dmy(p.due)}`, 'bad')} ${routeAllowed(role, `/clients/${c.id}`) ? link(`/clients/${c.id}`, 'Client 360') : ''}</span></li>`).join('')}</ul>`
-    : noOps('Просроченных обещаний нет');
-  const rampHtml = ramp.length ? `<ul class="mx-list">${ramp.map((s) => `<li class="mx-row"><span><b>${esc(s.id)}</b> · ${esc(fmt.brand(s.brand))} · прибыла ${hm(s.arrivedAt)} · срок ${dmy(s.due)}</span>
-      <span>${shortfalls(s).length ? tag(`Расхождение · ${s.discrepancyAct ?? 'акт'}`, 'bad') : tag('Без расхождений', 'good')}</span></li>`).join('')}</ul>
-      <div class="mx-actions">${link('/receiving-queue', 'Открыть Receiving Queue')}</div>` : noOps('На рампе поставок нет');
-  const tasksHtml = tasks.length ? `<ul class="mx-list">${tasks.map((t) => `<li class="mx-row"><span><b>${esc(t.id)}</b> · ${esc(t.title)} · ${esc(fmt.person(t.owner))} · срок ${dmy(t.due)}</span>
-      <span>${tag(TASK_STATE[t.status] ?? t.status, t.status === 'blocked' ? 'bad' : t.due <= TODAY ? 'warn' : '')}</span></li>`).join('')}</ul>
-      <div class="mx-actions">${link('/tasks', 'Передать задачу')}</div>` : noOps('Открытых задач и перемещений нет');
-  const attention = card('Требует внимания менеджера', `
-    <h4 class="mx-muted">Просроченные клиентские обещания команды</h4>${promisesHtml}
-    <h4 class="mx-muted">Поставки в Receiving Queue</h4>${rampHtml}
-    <h4 class="mx-muted">Задачи и перемещения</h4>${tasksHtml}`);
+  const promisesHtml = !clients.ok ? noAccess(`team client promises (${clients.what})`)
+    : overdue.length ? `<ul class="mx-list">${overdue.map(({ c, p }) => `<li><div class="mx-row"><b>${esc(c.name)}</b>${tag(`Overdue since ${dmy(p.due)}`, 'bad')}</div>
+        <div class="mx-muted">${esc(p.text)} · advisor ${esc(fmt.person(c.advisor))}</div>
+        ${routeAllowed(role, `/clients/${c.id}`) ? `<div class="mx-actions" style="margin-top:6px">${link(`/clients/${c.id}`, 'Client 360')}</div>` : ''}</li>`).join('')}</ul>`
+    : noOps('No overdue promises');
+  const rampHtml = ramp.length ? `<ul class="mx-list">${ramp.map((s) => `<li><div class="mx-row"><b>${esc(s.id)}</b>${shortfalls(s).length ? tag(`Discrepancy · ${s.discrepancyAct ?? 'act'}`, 'bad') : tag('No discrepancies', 'good')}</div>
+      <div class="mx-muted">${esc(fmt.brand(s.brand))} · arrived ${hm(s.arrivedAt)} · due ${dmy(s.due)}</div></li>`).join('')}</ul>
+      <div class="mx-actions">${link('/receiving-queue', 'Open Receiving Queue')}</div>` : noOps('Nothing on the ramp');
+  const tasksHtml = tasks.length ? `<ul class="mx-list">${tasks.map((t) => `<li><div class="mx-row"><b>${esc(t.id)}</b>${tag(TASK_STATE[t.status] ?? t.status, t.status === 'blocked' ? 'bad' : t.due <= TODAY ? 'warn' : '')}</div>
+      <div class="mx-muted">${esc(t.title)} · ${esc(fmt.person(t.owner))} · due ${dmy(t.due)}</div></li>`).join('')}</ul>
+      <div class="mx-actions">${link('/tasks', 'Hand over a task')}</div>` : noOps('No open tasks or transfers');
+  const attention = `<div class="mx-grid">${card('Overdue client promises', promisesHtml)}${card('Receiving Queue', rampHtml)}${card('Tasks & transfers', tasksHtml)}</div>`;
 
   // Collapsible breakdown
   const group = (key, label, name = (x) => x) => {
     const m = new Map(); for (const r of sales) { const k = r[key]; const g = m.get(k) ?? { k: name(k), net: 0, vat: 0, units: 0 }; g.net += r.net; g.vat += r.vat; g.units += r.units; m.set(k, g); }
-    return `<h4 class="mx-muted">${esc(label)}</h4>${table([{ key: 'k', label }, { key: 'net', label: 'Чистая выручка, без НДС', num: true, fmt: eur }, { key: 'vat', label: 'НДС', num: true, fmt: eur }, { key: 'units', label: 'Шт.', num: true }], [...m.values()])}`;
+    return `<h4>${esc(label)}</h4>${table([{ key: 'k', label }, { key: 'net', label: 'Net sales, excl. VAT', num: true, fmt: eur }, { key: 'vat', label: 'VAT', num: true, fmt: eur }, { key: 'units', label: 'Units', num: true }], [...m.values()])}`;
   };
-  const breakdown = `<details class="mx-card"><summary><b>Разбивка продаж: бренд · категория · пол</b> ${tag('[Проект]', 'proj')}</summary>
-    ${group('brand', 'Бренд', fmt.brand)}${group('category', 'Категория')}${group('gender', 'Пол')}</details>`;
+  const breakdown = `<details class="mx-card"><summary>Sales breakdown · brand · category · gender ${proj}</summary>
+    ${group('brand', 'Brand', fmt.brand)}${group('category', 'Category')}${group('gender', 'Gender')}</details>`;
 
-  const exampleNote = asExample ? `<p class="mx-muted">Вы открыли Store Home как ${esc(role === 'owner' ? 'Owner' : role)}: показан магазин <b>${esc(storeName)}</b> как пример экрана менеджера магазина. У Store manager этот экран всегда ограничен своим магазином.</p>` : '';
-  const full = `${exampleNote}${today}<h2 class="mx-h1" style="font-size:16px;margin-top:16px">Операционные показатели · ${esc(storeName)}</h2>${kpis}
-    <div style="margin-top:14px">${attention}</div><div style="margin-top:14px">${breakdown}</div>`;
+  const exampleNote = asExample ? `<p class="mx-muted">Viewing as Owner: <b>${esc(storeName)}</b> is shown as an example. A store manager always sees only their own store.</p>` : '';
+  const full = `${exampleNote}${today}${section(`Store KPIs · season ${AS_OF.season} to ${AS_OF.week}`)}${kpis}
+    ${section('Needs the manager’s attention')}${attention}${breakdown}`;
 
   let body = full;
   if (simple) {
     const pr = [];
-    if (todayShift?.variance) pr.push(`<li class="mx-row"><span><b>Кассовое расхождение</b> · ${esc(todayShift.id)} · ${eur(todayShift.variance.amount)} <span class="mx-muted">с НДС</span></span>${link(`/till?shift=${todayShift.id}`, 'Разобрать расхождение', 'mx-btn mx-primary')}</li>`);
-    else if (todayShift && todayShift.state !== 'closed_reconciled') pr.push(`<li class="mx-row"><span><b>Смена</b> · ${esc(todayShift.id)} открыта</span>${link('/till', 'Открыть смену')}</li>`);
-    if (overdue[0]) pr.push(`<li class="mx-row"><span><b>Просроченное обещание</b> · ${esc(overdue[0].c.name)} · ${esc(overdue[0].p.text)}</span>${routeAllowed(role, '/clients') ? link(`/clients/${overdue[0].c.id}`, 'Открыть') : ''}</li>`);
+    if (todayShift?.variance) pr.push(`<li class="mx-row"><span><b>Till discrepancy</b> · ${esc(todayShift.id)} · ${eur(todayShift.variance.amount)} <span class="mx-muted">incl. VAT</span></span>${link(`/till?shift=${todayShift.id}`, 'Resolve discrepancy', 'mx-btn mx-primary')}</li>`);
+    else if (todayShift && todayShift.state !== 'closed_reconciled') pr.push(`<li class="mx-row"><span><b>Shift</b> · ${esc(todayShift.id)} is open</span>${link('/till', 'Open shift')}</li>`);
+    if (overdue[0]) pr.push(`<li class="mx-row"><span><b>Overdue promise</b> · ${esc(overdue[0].c.name)} · ${esc(overdue[0].p.text)}</span>${routeAllowed(role, '/clients') ? link(`/clients/${overdue[0].c.id}`, 'Open') : ''}</li>`);
     const t = tasks.filter((x) => x.due <= TODAY || x.status === 'blocked')[0] ?? tasks[0];
-    if (t) pr.push(`<li class="mx-row"><span><b>Задача</b> · ${esc(t.title)} · срок ${dmy(t.due)}</span>${link('/tasks', 'Открыть')}</li>`);
-    else if (ramp[0]) pr.push(`<li class="mx-row"><span><b>Приёмка</b> · ${esc(ramp[0].id)} на рампе</span>${link('/receiving-queue', 'Открыть')}</li>`);
-    body = `${exampleNote}${card('Приоритеты', pr.length ? `<ul class="mx-list">${pr.slice(0, 3).join('')}</ul>` : noOps('Срочных действий нет'), { hero: true })}
-      <details style="margin-top:12px"><summary class="mx-btn">Показать всё</summary><div style="margin-top:12px">${full.replace(exampleNote, '')}</div></details>`;
+    if (t) pr.push(`<li class="mx-row"><span><b>Task</b> · ${esc(t.title)} · due ${dmy(t.due)}</span>${link('/tasks', 'Open')}</li>`);
+    else if (ramp[0]) pr.push(`<li class="mx-row"><span><b>Receiving</b> · ${esc(ramp[0].id)} on the ramp</span>${link('/receiving-queue', 'Open')}</li>`);
+    body = `${exampleNote}${card('Priorities', pr.length ? `<ul class="mx-list">${pr.slice(0, 3).join('')}</ul>` : noOps('Nothing urgent'), { hero: true })}
+      <details style="margin-top:12px"><summary class="mx-btn">Show all</summary><div style="margin-top:12px">${full.replace(exampleNote, '')}</div></details>`;
   }
-  return { html: screen({ title: `Store Home · ${storeName}`, question: 'Что сегодня происходит в моём магазине и что нужно исправить?', body }) };
+  return { html: screen({ eyebrow: 'Store Operations · Store Home', title: storeName, question: 'What is happening in my store today, and what needs fixing?', body }) };
 }
 
 // ───────────────────────────── Receiving & Stock / Stock by Store ─────────────────────────────
@@ -134,37 +149,42 @@ function receiving({ role }) {
   const received = ships.filter((s) => s.stage === 'received');
   const disc = received.flatMap((s) => shortfalls(s).map((l) => ({ ...l, ship: s })));
   const counted = received.reduce((a, s) => a + sum(s.lines ?? [], 'counted'), 0);
-  const step = (label, main, note) => `<div><small class="mx-muted">${esc(label)}</small><b>${main}</b><span class="mx-muted">${note}</span></div>`;
+  const step = (label, main, note, accent = false) => `<div${accent ? ' style="border-color:rgba(252,86,9,.55)"' : ''}><div class="mx-eyebrow" style="margin:0 0 8px">${esc(label)}</div><b>${main}</b><div class="mx-muted" style="margin-top:4px">${note || '&nbsp;'}</div></div>`;
   const ribbon = `<div class="mx-ribbon">
-    ${step('1. Ожидаемое', expected.length ? `${expected.length} пост.` : noOps('Нет'), expected.map((s) => esc(s.id)).join(', '))}
-    ${step('2. Отправленное (в транзите)', transit.length ? `${transit.length} пост.` : noOps('Нет'), `${sum(stock, 'inTransit')} ед. в пути по остаткам · отправка ≠ приход`)}
-    ${step('3. Физически получено', received.length ? `${received.length} пост.` : noOps('Нет'), `${counted} ед. пересчитано · ${sum(stock, 'receiving')} ед. на приёмке`)}
-    ${step('4. Расхождения', disc.length ? `${disc.length} строк` : noOps('Нет'), disc.map((d) => esc(d.ship.discrepancyAct ?? d.sku)).join(', '))}
-    ${step('5. Доступно к продаже', `${sum(stock, 'available')} ед.`, 'только по закрытым актам приёмки')}
+    ${step('1 · Expected', expected.length ? `${expected.length}` : kEmpty('None'), expected.length ? `${expected.length === 1 ? 'shipment' : 'shipments'}: ${expected.map((s) => esc(s.id)).join(', ')}` : '')}
+    ${step('2 · Shipped', transit.length ? `${transit.length}` : kEmpty('None'), `in transit · ${sum(stock, 'inTransit')} units · shipped ≠ arrived`)}
+    ${step('3 · Received', received.length ? `${received.length}` : kEmpty('None'), `${counted} units counted · ${sum(stock, 'receiving')} in receiving`)}
+    ${step('4 · Discrepancies', disc.length ? `${disc.length}` : kEmpty('None'), disc.length ? `${disc.length === 1 ? 'line' : 'lines'}: ${disc.map((d) => esc(d.ship.discrepancyAct ?? d.sku)).join(', ')}` : '', disc.length > 0)}
+    ${step('5 · Available', `${sum(stock, 'available')}`, 'units to sell · closed acts only')}
   </div>`;
+  const skuLabel = (sku) => { const x = stock.find((r) => r.sku === sku); return x ? `${x.name} ${x.size}` : sku; };
+  const headline = disc.length
+    ? `${esc(skuLabel(disc[0].sku))}: ${disc[0].counted} of ${disc[0].expected} counted · act ${esc(disc[0].ship.discrepancyAct ?? '—')} open`
+    : `${sum(stock, 'available')} units available to sell`;
 
   const BRANDS = [...new Set(stock.map((x) => x.brand))];
   const cols = [
-    ...(multi ? [{ key: 'store', label: 'Магазин', fmt: (v) => esc(fmt.store(v)) }] : []),
-    { key: 'name', label: 'Модель' }, { key: 'size', label: 'Размер' },
-    { key: 'onHand', label: 'Физический остаток', num: true, always: true },
-    { key: 'reserved', label: 'Резерв', num: true, always: true },
-    { key: 'inTransit', label: 'В транзите', num: true, always: true },
-    { key: 'receiving', label: 'На приёмке', num: true, always: true },
-    { key: 'available', label: 'Доступно к продаже', num: true, always: true, fmt: (v) => `<b>${v}</b>` },
+    ...(multi ? [{ key: 'store', label: 'Store', fmt: (v) => esc(fmt.store(v)) }] : []),
+    { key: 'name', label: 'Style' }, { key: 'size', label: 'Size' },
+    { key: 'onHand', label: 'On hand', num: true, always: true },
+    { key: 'reserved', label: 'Reserved', num: true, always: true },
+    { key: 'inTransit', label: 'In transit', num: true, always: true },
+    { key: 'receiving', label: 'In receiving', num: true, always: true },
+    { key: 'available', label: 'Available', num: true, always: true, fmt: (v) => `<b>${v}</b>` },
   ];
   const slim = (x) => ({ store: x.store, brand: x.brand, name: x.name, size: x.size, onHand: x.onHand, reserved: x.reserved, inTransit: x.inTransit, receiving: x.receiving, available: x.available, reservedSince: x.reservedSince });
   const rows = stock.map(slim);
-  const flag = (r) => (r.reservedSince && Math.round((Date.parse(TODAY) - Date.parse(r.reservedSince)) / 864e5) > 7) || (r.available === 0 && (r.inTransit || r.receiving));
+  const flag = (r) => (r.reservedSince && daysSince(r.reservedSince) > 7) || (r.available === 0 && (r.inTransit || r.receiving));
   const matrix = (list) => table(cols, list, { flag });
 
-  const stale = stock.filter((r) => r.reservedSince && Math.round((Date.parse(TODAY) - Date.parse(r.reservedSince)) / 864e5) > 7);
+  const stale = stock.filter((r) => r.reservedSince && daysSince(r.reservedSince) > 7);
   const blocked = stock.filter((r) => r.available === 0 && (r.inTransit || r.receiving));
-  const atlas = card('Atlas: что мешает продажам', `<ul class="mx-list">
-    ${stale.map((r) => `<li>Зависший резерв: ${esc(r.name)} ${esc(r.size)}${multi ? ` · ${esc(fmt.store(r.store))}` : ''} — в резерве с ${dmy(r.reservedSince)} (${Math.round((Date.parse(TODAY) - Date.parse(r.reservedSince)) / 864e5)} дн.). Проверить с продавцом.</li>`).join('')}
-    ${blocked.map((r) => `<li>Нет доступных единиц: ${esc(r.name)} ${esc(r.size)}${multi ? ` · ${esc(fmt.store(r.store))}` : ''} — ${r.inTransit ? `${r.inTransit} ед. в транзите` : `${r.receiving} ед. на приёмке`}; к продаже станут доступны только после закрытого акта.</li>`).join('')}
-    ${disc.map((d) => `<li>Расхождение ${esc(d.ship.discrepancyAct ?? '')}: ${esc(d.sku)} ожидалось ${d.expected}, пересчитано ${d.counted}.</li>`).join('')}
-    </ul>${stale.length + blocked.length + disc.length ? '' : noOps('Сигналов нет')}`);
+  const where = (r) => (multi ? ` · ${esc(fmt.store(r.store))}` : '');
+  const atlas = card('Atlas · what blocks sales', `${stale.length + blocked.length + disc.length ? `<ul class="mx-list">
+    ${stale.map((r) => `<li><div class="mx-row"><b>${esc(r.name)} ${esc(r.size)}${where(r)}</b>${tag('Stale hold', 'warn')}</div><div class="mx-muted">Reserved since ${dmy(r.reservedSince)} (${daysSince(r.reservedSince)} days). Check with the advisor.</div></li>`).join('')}
+    ${blocked.map((r) => `<li><div class="mx-row"><b>${esc(r.name)} ${esc(r.size)}${where(r)}</b>${tag('None available', 'bad')}</div><div class="mx-muted">${r.inTransit ? `${r.inTransit} in transit` : `${r.receiving} in receiving`}; sellable only after the act is closed.</div></li>`).join('')}
+    ${disc.map((d) => `<li><div class="mx-row"><b>${esc(skuLabel(d.sku))}</b>${tag(`Act ${d.ship.discrepancyAct ?? '—'}`, 'bad')}</div><div class="mx-muted">Expected ${d.expected}, counted ${d.counted}.</div></li>`).join('')}
+    </ul>` : noOps('No signals')}`);
 
   // Discrepancy acts → signal to Supplier Invoices
   const inv = attempt(() => read(role, 'invoices'));
@@ -174,44 +194,41 @@ function receiving({ role }) {
     const invHit = inv.ok ? inv.v.find((i) => (i.lines ?? []).some((l) => l.act === act)) : null;
     const task = tasks.ok ? tasks.v.find((t) => t.source === d.ship.id) : null;
     const canClose = ['store', 'warehouse'].includes(role) && task;
-    return `<div class="mx-card" style="margin-top:8px">
-      <div class="mx-row"><b>Акт расхождения ${esc(act ?? '—')}</b>${tag(task ? `Задача ${task.id}: ${TASK_STATE[task.status] ?? task.status}` : 'Открыт', 'warn')}</div>
-      ${table([{ key: 'ship', label: 'Отгрузка' }, { key: 'order', label: 'Исходный заказ' }, { key: 'sku', label: 'Строка SKU' }, { key: 'expected', label: 'Ожидалось', num: true }, { key: 'counted', label: 'Пересчитано', num: true }, { key: 'diff', label: 'Разница', num: true }],
-        [{ ship: d.ship.id, order: d.ship.order, sku: d.sku, expected: d.expected, counted: d.counted, diff: d.counted - d.expected }])}
-      <p>Недостача автоматически создаёт документ расхождения · <b>сигнал в Supplier Invoices</b>${invHit && routeAllowed(role, '/dd/invoices') ? ` → ${link(`/dd/invoices?invoice=${invHit.id}`, `счёт ${invHit.id}`, '')}` : ' (обрабатывает Finance; финансовые условия скрыты от магазина и склада)'}.</p>
-      <p class="mx-muted">Принятые единицы (${d.counted} ед.) переходят в «Доступно к продаже» только после закрытия акта приёмки.</p>
-      ${canClose ? `<div class="mx-actions" data-close-act="${esc(task.id)}"><input class="mx-input" style="max-width:280px" placeholder="Подтверждающий факт: № закрытого акта" data-fact>${btn('Закрыть акт приёмки', 'data-close')}</div><p class="mx-muted" data-out></p>` : ''}
-    </div>`;
-  }).join('') : noOps('Открытых расхождений нет');
+    return card(`Discrepancy act ${act ?? '—'}`, `
+      ${table([{ key: 'ship', label: 'Shipment' }, { key: 'order', label: 'Order' }, { key: 'sku', label: 'SKU line' }, { key: 'expected', label: 'Expected', num: true }, { key: 'counted', label: 'Counted', num: true }, { key: 'diff', label: 'Difference', num: true }],
+        [{ ship: d.ship.id, order: d.ship.order, sku: d.sku, expected: d.expected, counted: d.counted, diff: `${d.counted - d.expected < 0 ? '−' : '+'}${Math.abs(d.counted - d.expected)}` }])}
+      <p style="margin-top:10px">A shortfall creates a discrepancy document automatically and <b>signals Supplier Invoices</b>${invHit && routeAllowed(role, '/dd/invoices') ? ` → ${link(`/dd/invoices?invoice=${invHit.id}`, `invoice ${invHit.id}`, '')}` : ' (handled by Finance; financial terms are hidden from store and warehouse)'}.</p>
+      <p class="mx-muted">The ${d.counted} accepted units become available to sell only once the receiving act is closed.</p>
+      ${canClose ? `<div class="mx-actions" data-close-act="${esc(task.id)}"><input class="mx-input" style="max-width:280px" placeholder="Confirming fact: closed act no." data-fact>${btn('Close receiving act', 'data-close', true)}</div><p class="mx-muted" data-out></p>` : ''}`,
+    { extra: `${tag(task ? `Task ${task.id} · ${TASK_STATE[task.status] ?? task.status}` : 'Open', 'warn')} ` });
+  }).join(gap) : noOps('No open discrepancies');
 
   const lines = received.flatMap((s) => (s.lines ?? []).map((l) => ({ ship: s.id, store: s.store, order: s.order, sku: l.sku, expected: l.expected, counted: l.counted })));
-  const docCols = [{ key: 'ship', label: 'Отгрузка' }, ...(multi ? [{ key: 'store', label: 'Магазин', fmt: (v) => esc(fmt.store(v)) }] : []),
-    { key: 'order', label: 'Заказ', fmt: (v) => (routeAllowed(role, '/dd/otb') ? `<a href="#/dd/otb?order=${esc(v)}">${esc(v)}</a>` : esc(v)) },
-    { key: 'sku', label: 'Строка SKU' }, { key: 'expected', label: 'Ожидалось', num: true }, { key: 'counted', label: 'Пересчитано', num: true }];
+  const docCols = [{ key: 'ship', label: 'Shipment' }, ...(multi ? [{ key: 'store', label: 'Store', fmt: (v) => esc(fmt.store(v)) }] : []),
+    { key: 'order', label: 'Order', fmt: (v) => (routeAllowed(role, '/dd/otb') ? `<a href="#/dd/otb?order=${esc(v)}">${esc(v)}</a>` : esc(v)) },
+    { key: 'sku', label: 'SKU line' }, { key: 'expected', label: 'Expected', num: true }, { key: 'counted', label: 'Counted', num: true }];
 
   const scanLag = scan ? minutesBetween(scan.freshness, AS_OF.snapshot) : null;
+  const filters = `<div class="mx-actions" style="margin:0 0 10px">
+      ${multi ? `<label class="mx-muted">Store <select class="mx-input" data-f="store"><option value="">All</option>${stores.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label>` : ''}
+      <label class="mx-muted">Brand <select class="mx-input" data-f="brand"><option value="">All</option>${BRANDS.map((b) => `<option value="${esc(b)}">${esc(fmt.brand(b))}</option>`).join('')}</select></label>
+    </div>`;
   const body = `
-    <p class="mx-muted">${multi ? `Магазины: ${stores.map((s) => esc(s.name)).join(', ')}` : `Свой магазин: <b>${esc(stores[0]?.name)}</b>`} · Склад / сканер обновлён: ${esc(stamp(scan?.freshness))}${scanLag != null && scanLag > 30 ? ` · ${tag('Задержка сканера: автоперевод в доступный остаток запрещён', 'bad')}` : ''}</p>
-    ${card('Статусная лента приёмки', ribbon, { hero: true })}
-    <div class="mx-grid" style="margin-top:14px">
-      ${card('Правило перевода в «Доступно к продаже»', `<ul class="mx-list"><li>Только закрытый акт приёмки переводит товар в «Доступно к продаже» и открывает его для Delivery Match.</li>
-        <li>Молчаливая корректировка остатка запрещена: любое изменение — только через акт приёмки или акт расхождения.</li>
-        <li>Нет ASN → режим «Приёмка по факту с привязкой к заказу».</li><li>Продавец видит только факт наличия из своего окна.</li></ul>`)}
+    <p class="mx-muted">${multi ? `Stores: ${stores.map((s) => esc(s.name)).join(', ')}` : `Own store: <b>${esc(stores[0]?.name)}</b>`} · Warehouse scanner updated ${esc(stamp(scan?.freshness))}${scanLag != null && scanLag > 30 ? ` · ${tag('Scanner lag: no auto-move to available', 'bad')}` : ''}</p>
+    ${card('Receiving ribbon', `<p class="mx-big">${headline}</p>${ribbon}`, { hero: true })}
+    ${gap}<div class="mx-grid">
       ${atlas}
+      ${card('Rule · when stock becomes available', `<ul class="mx-list"><li>Only a closed receiving act makes units available to sell and opens them to Delivery Match.</li>
+        <li>No silent stock adjustments: every change goes through a receiving or discrepancy act.</li>
+        <li>No ASN → receive as counted, linked to the order.</li><li>Advisors see availability only, from their own window.</li></ul>`)}
     </div>
-    <h2 class="mx-h1" style="font-size:16px;margin-top:16px">Stock by Store ${tag('[Проект]', 'proj')}</h2>
-    <p class="mx-muted">Колонки не складываются: доступно к продаже = физически принято, акт закрыт, не в резерве. Транзит, приёмка и резерв никогда не добавляются в «Доступно».</p>
-    <div class="mx-actions">
-      ${multi ? `<label>Магазин <select class="mx-input" data-f="store"><option value="">Все</option>${stores.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label>` : ''}
-      <label>Бренд <select class="mx-input" data-f="brand"><option value="">Все</option>${BRANDS.map((b) => `<option value="${esc(b)}">${esc(fmt.brand(b))}</option>`).join('')}</select></label>
-    </div>
-    <div data-matrix style="margin-top:8px">${matrix(rows)}</div>
-    <h2 class="mx-h1" style="font-size:16px;margin-top:16px">Акты расхождения</h2>${actsHtml}
-    <h2 class="mx-h1" style="font-size:16px;margin-top:16px">Документы приёмки: отгрузка → строка SKU → заказ</h2>
-    ${lines.length ? table(docCols, lines) : noOps('Физически полученных поставок нет')}`;
+    ${card('Stock by Store', `<p class="mx-muted">Columns never add up: available = physically accepted, act closed, not reserved. Transit, receiving and reserved never count as available.</p>
+      ${filters}<div data-matrix>${matrix(rows)}</div>`, { extra: tag(`${rows.length} SKU rows`) + ' ' })}
+    ${gap}${disc.length ? actsHtml : card('Discrepancy acts', actsHtml)}
+    ${gap}${card('Receiving documents · shipment → SKU line → order', lines.length ? table(docCols, lines) : noOps('No physically received shipments'))}`;
 
   return {
-    html: screen({ title: 'Receiving & Stock · Stock by Store', question: 'Что действительно получено физически, где расхождения и что доступно к продаже по магазинам?', body }),
+    html: screen({ eyebrow: 'Store Operations · Receiving & Stock', title: 'Receiving & Stock', question: 'What has physically arrived, where are the discrepancies, and what is available to sell in each store?', body }),
     bind(root) {
       const apply = () => {
         const f = {}; root.querySelectorAll('[data-f]').forEach((s) => { f[s.dataset.f] = s.value; });
@@ -220,7 +237,7 @@ function receiving({ role }) {
       root.querySelectorAll('[data-f]').forEach((s) => s.addEventListener('change', apply));
       root.querySelectorAll('[data-close-act]').forEach((box) => box.querySelector('[data-close]').addEventListener('click', () => {
         const out = box.nextElementSibling; const task = tasks.v.find((t) => t.id === box.dataset.closeAct);
-        try { const r = closeTask(role, task, box.querySelector('[data-fact]').value.trim() || null); out.textContent = `Макет: акт закрыт (${r.fact}). Принятые единицы перейдут в «Доступно к продаже» — в макете остаток не меняется.`; }
+        try { const r = closeTask(role, task, box.querySelector('[data-fact]').value.trim() || null); out.textContent = `Mockup: act closed (${r.fact}). Accepted units would move to available; stock does not change in the mockup.`; }
         catch (e) { out.textContent = e.message; }
       }));
     },
@@ -232,32 +249,34 @@ function receivingQueue({ role }) {
   const ships = read(role, 'shipments');
   const multi = storesFor(role).length > 1;
   const ramp = ships.filter((s) => s.stage === 'received').sort((a, b) => a.due.localeCompare(b.due) || (a.arrivedAt ?? '').localeCompare(b.arrivedAt ?? ''));
-  const note = `<p class="mx-muted">Receiving Queue — только очерёдность физической приёмки коробок на рампе. Здесь не выбирают клиентов, не приоритизируют оплаты, и это не Delivery Match. Выпуск партии у поставщика (Delivery Release) решается отдельно.</p>`;
+  const note = `<p class="mx-muted">The order of physical receiving on the ramp only. No clients are picked here and no payments are prioritised. This is not Delivery Match, and supplier release (Delivery Release) is decided elsewhere.</p>`;
   let body;
   if (!ramp.length) {
     const exp = ships.filter((s) => s.stage !== 'received');
-    body = `${note}${card('Рампа', `<p>${noOps('На рампе поставок нет')}</p><h4 class="mx-muted">Ожидаемые поставки</h4>
-      ${exp.length ? `<ul class="mx-list">${exp.map((s) => `<li>${esc(s.id)} · ${esc(fmt.brand(s.brand))} · ${esc(STAGE[s.stage])} · срок ${dmy(s.due)}${multi ? ` · ${esc(fmt.store(s.store))}` : ''}</li>`).join('')}</ul>` : noOps('Ожидаемых поставок нет')}`)}`;
+    body = `${note}${card('Ramp', `<p class="mx-big">Nothing on the ramp</p><h4>Expected deliveries</h4>
+      ${exp.length ? `<ul class="mx-list">${exp.map((s) => `<li class="mx-row"><span><b>${esc(s.id)}</b> · ${esc(fmt.brand(s.brand))} · due ${dmy(s.due)}${multi ? ` · ${esc(fmt.store(s.store))}` : ''}</span>${tag(STAGE[s.stage], 'info')}</li>`).join('')}</ul>` : noOps('No deliveries expected')}`, { hero: true })}`;
   } else {
     body = `${note}${ramp.map((s, i) => {
       const sf = shortfalls(s);
-      return card(`${i + 1}. ${s.id} · ${fmt.brand(s.brand)}`, `
-        <div class="mx-row"><span>Прибыла <b>${hm(s.arrivedAt)}</b> ${dmy(s.arrivedAt)} · срок приёмки <b>${dmy(s.due)}</b> · коробок: ${s.boxes} · ответственный: <b>${esc(s.owner ? fmt.person(s.owner) : 'не назначен')}</b>${multi ? ` · ${esc(fmt.store(s.store))}` : ''}</span>
-          <span>${sf.length ? tag(`Проблема: недостача ${sf.map((l) => `${l.sku} ${l.counted - l.expected}`).join(', ')}${s.discrepancyAct ? ` · акт ${s.discrepancyAct}` : ''}`, 'bad') : tag('Проблем не выявлено', 'good')}</span></div>
-        <p><b>Почему ${i === 0 ? 'первой' : `на ${i + 1}-м месте`}:</b> ${esc(s.priority ?? 'Причина приоритета не указана')}</p>
-        <div class="mx-actions">${btn(i === 0 ? 'Начать сканирование первой' : 'Начать сканирование', `data-scan="${esc(s.id)}"`, i === 0)}${routeAllowed(role, '/receiving') ? link('/receiving', 'Документ приёмки и строки SKU') : ''}</div>
-        <p class="mx-muted" data-scan-out="${esc(s.id)}"></p>`, { hero: i === 0 });
-    }).join('<div style="height:10px"></div>')}
-    <p class="mx-muted">Закрытие акта приёмки убирает поставку из очереди и переводит подтверждённый товар в доступный остаток.</p>`;
+      const facts = `<div class="mx-kpis" style="margin:4px 0 12px">${kpi('Arrived', `${hm(s.arrivedAt)}`, dmy(s.arrivedAt))}${kpi('Receive by', dmy(s.due))}${kpi('Boxes', String(s.boxes))}${kpi('Owner', esc(s.owner ? fmt.person(s.owner) : 'Unassigned'), multi ? fmt.store(s.store) : '')}</div>`;
+      return card(`${i + 1} · ${s.id} · ${fmt.brand(s.brand)}`, `
+        ${i === 0 ? `<p class="mx-big">Scan this one first</p>` : ''}
+        <p><b>Why ${i === 0 ? 'first' : `#${i + 1}`}:</b> ${esc(s.priority ?? 'No priority reason given')}</p>
+        ${facts}
+        <div class="mx-actions">${btn(i === 0 ? 'Start scanning first' : 'Start scanning', `data-scan="${esc(s.id)}"`, i === 0)}${routeAllowed(role, '/receiving') ? link('/receiving', 'Receiving document & SKU lines') : ''}</div>
+        <p class="mx-muted" data-scan-out="${esc(s.id)}"></p>`,
+      { hero: i === 0, extra: sf.length ? tag(`Short ${sf.map((l) => `${l.sku} ${l.counted - l.expected}`).join(', ')}${s.discrepancyAct ? ` · ${s.discrepancyAct}` : ''}`, 'bad') + ' ' : tag('No issues', 'good') + ' ' });
+    }).join(gap)}
+    <p class="mx-muted" style="margin-top:12px">Closing the receiving act removes a shipment from the queue and moves confirmed units to available stock.</p>`;
   }
   return {
-    html: screen({ title: 'Receiving Queue', question: 'Какую физическую поставку на рампе обработать первой и почему?', body }),
-    bind(root) { root.querySelectorAll('[data-scan]').forEach((b) => b.addEventListener('click', () => { root.querySelector(`[data-scan-out="${b.dataset.scan}"]`).textContent = 'Макет: сканер не подключён, сканирование не запускается.'; })); },
+    html: screen({ eyebrow: 'Store Operations · Receiving Queue', title: 'Receiving Queue', question: 'Which physical delivery on the ramp do we process first, and why?', body }),
+    bind(root) { root.querySelectorAll('[data-scan]').forEach((b) => b.addEventListener('click', () => { root.querySelector(`[data-scan-out="${b.dataset.scan}"]`).textContent = 'Mockup: no scanner connected, scanning does not start.'; })); },
   };
 }
 
 // ───────────────────────────── Stores (LFL) ─────────────────────────────
-const KEY_STYLES = ['AV-08', 'AV-21']; const BASE_SIZES = ['38', '40']; // [Проект] допущение макета: базовые размеры ключевой капсулы
+const KEY_STYLES = ['AV-08', 'AV-21']; const BASE_SIZES = ['38', '40']; // [Project] mockup assumption: core sizes of the key capsule
 function storeRow(st, { sales, stock, shifts, ships }) {
   const s = sales.filter((x) => x.store === st.id); const k = stock.filter((x) => x.store === st.id);
   const net = sum(s, 'net'); const plan = sum(s, 'planNet');
@@ -265,7 +284,7 @@ function storeRow(st, { sales, stock, shifts, ships }) {
   const sh = shifts.filter((x) => x.store === st.id); const sp = ships.filter((x) => x.store === st.id);
   return {
     id: st.id, store: st.name, net, plan, vs: pct(net, plan), vat: sum(s, 'vat'), returnsNet: sum(s, 'returnsNet'), discountNet: sum(s, 'discountNet'),
-    sizes: k.length ? `${k.filter((x) => x.available > 0).length} из ${k.length}` : null, missing,
+    sizes: k.length ? `${k.filter((x) => x.available > 0).length} of ${k.length}` : null, missing,
     exTill: sh.filter((x) => x.variance).length, exNoSrc: sh.filter((x) => x.state === 'no_source').length,
     exShifts: sh.filter((x) => x.state !== 'closed_reconciled').length,
     exRamp: sp.filter((x) => x.stage === 'received').length, exPending: sp.filter((x) => x.stage !== 'received'),
@@ -275,117 +294,123 @@ function storesScreen({ role }) {
   const src = { sales: read(role, 'sales'), stock: read(role, 'stock'), shifts: read(role, 'shifts'), ships: read(role, 'shipments') };
   const stores = read(role, 'stores');
   const rows = stores.map((st) => storeRow(st, src));
-  const zeroOps = (v, what) => (v ? eurNet(v) : noOps(what));
-  const exc = (r) => `${tag(`Касса: ${r.exTill}`, r.exTill ? 'bad' : '')} ${tag(`Смены не закрыты: ${r.exShifts}`, r.exShifts ? 'warn' : '')} ${tag(`Рампа: ${r.exRamp}`, r.exRamp ? 'warn' : '')}${r.exNoSrc ? ` ${noSource('POS за смену', 'POS')}` : ''}`;
+  const zeroOps = (v, what) => (v ? eur(v) : kEmpty(what));
+  const exc = (r) => `${tag(`Till ${r.exTill}`, r.exTill ? 'bad' : '')} ${tag(`Open shifts ${r.exShifts}`, r.exShifts ? 'warn' : '')} ${tag(`Ramp ${r.exRamp}`, r.exRamp ? 'warn' : '')}${r.exNoSrc ? ` ${noSource('POS shift', 'POS')}` : ''}`;
 
   if (role === 'store') {
     const r = rows[0];
-    const body = `<p class="mx-muted">Свой магазин: <b>${esc(r.store)}</b>. Межмагазинное сравнение для вашей роли не строится: выбор других магазинов заблокирован на уровне чтения и URL.</p>
-      ${card(r.store, `<div class="mx-kpis">${kpi('Факт, чистая выручка (без НДС)', eurNet(r.net))}${kpi('План (без НДС)', eurNet(r.plan))}${kpi('Факт против плана', fmt.pct(r.vs), `сезон ${AS_OF.season} по ${AS_OF.week}`)}
-        ${kpi('НДС (отдельно)', eur(r.vat))}${kpi('Возвраты (без НДС)', zeroOps(r.returnsNet, 'Возвратов не зафиксировано'))}${kpi('Скидки (без НДС)', zeroOps(r.discountNet, 'Скидок не зафиксировано'))}
-        ${kpi('Доступность размеров', r.sizes ?? noOps('Остатков нет'), 'SKU-размеры с доступными единицами')}</div>
-        <p>Нет доступных базовых размеров: ${r.missing.length ? esc(r.missing.join(', ')) : noOps('пробелов нет')}</p><p>Исключения: ${exc(r)}</p>
-        <div class="mx-actions">${link('/till', 'Смены и чеки')}${routeAllowed(role, '/dd/stock') ? link(`/dd/stock?store=${r.id}`, 'Deep Dive: Stock') : ''}${routeAllowed(role, '/dd/sales') ? link(`/dd/sales?store=${r.id}`, 'Deep Dive: Sales') : ''}</div>`, { hero: true })}`;
-    return { html: screen({ title: 'Stores · свой магазин', question: 'Отстаёт ли мой магазин и что это объясняет — продажи, наличие или операционные сбои?', body }) };
+    const body = `<p class="mx-muted">Own store only. No cross-store comparison for your role: other stores are blocked at the read and URL level.</p>
+      ${card(r.store, `<p class="mx-big">${fmt.pct(r.vs)} of plan · season ${AS_OF.season} to ${AS_OF.week}</p>
+        <div class="mx-kpis">${kpi('Net sales · excl. VAT', eur(r.net), 'actual')}${kpi('Plan · excl. VAT', eur(r.plan))}
+        ${kpi('VAT · separate', eur(r.vat))}${kpi('Returns · excl. VAT', zeroOps(r.returnsNet, 'No returns recorded'))}${kpi('Discounts · excl. VAT', zeroOps(r.discountNet, 'No discounts recorded'))}
+        ${kpi('Size availability', r.sizes ?? kEmpty('No stock'), 'SKU sizes with units')}</div>
+        <p style="margin-top:12px">Core sizes not available: ${r.missing.length ? `<b>${esc(r.missing.join(', '))}</b>` : noOps('no gaps')}</p><p>Exceptions: ${exc(r)}</p>
+        <div class="mx-actions">${link('/till', 'Shifts & receipts')}${routeAllowed(role, '/dd/stock') ? link(`/dd/stock?store=${r.id}`, 'Deep Dive: Stock') : ''}${routeAllowed(role, '/dd/sales') ? link(`/dd/sales?store=${r.id}`, 'Deep Dive: Sales') : ''}</div>`, { hero: true })}`;
+    return { html: screen({ eyebrow: 'Store Operations · Stores', title: 'Stores · my store', question: 'Is my store behind, and is it sales, availability or operations?', body }) };
   }
 
   const lag = rows.filter((r) => r.vs != null && r.vs < 100).sort((a, b) => a.vs - b.vs)[0];
   const cols = [
-    { key: 'store', label: 'Магазин' },
-    { key: 'net', label: 'Факт, без НДС', num: true, fmt: eur }, { key: 'plan', label: 'План, без НДС', num: true, fmt: eur },
-    { key: 'vs', label: 'Факт/план', num: true, fmt: (v) => fmt.pct(v) }, { key: 'vat', label: 'НДС (отдельно)', num: true, fmt: eur },
-    { key: 'returnsNet', label: 'Возвраты, без НДС', num: true, fmt: (v) => zeroOps(v, 'нет') }, { key: 'discountNet', label: 'Скидки, без НДС', num: true, fmt: (v) => zeroOps(v, 'нет') },
-    { key: 'sizes', label: 'Доступность размеров', fmt: (v) => v ?? noOps('Остатков нет') },
-    { key: 'exTill', label: 'Исключения', fmt: (v, r) => exc(r) },
+    { key: 'store', label: 'Store', fmt: (v) => `<b style="white-space:nowrap">${esc(v)}</b>` },
+    { key: 'net', label: 'Actual, excl. VAT', num: true, fmt: eur }, { key: 'plan', label: 'Plan, excl. VAT', num: true, fmt: eur },
+    { key: 'vs', label: 'vs plan', num: true, fmt: (v) => fmt.pct(v) }, { key: 'vat', label: 'VAT', num: true, fmt: eur },
+    { key: 'returnsNet', label: 'Returns, excl. VAT', num: true, fmt: (v) => (v ? eur(v) : noOps('none')) }, { key: 'discountNet', label: 'Discounts, excl. VAT', num: true, fmt: (v) => (v ? eur(v) : noOps('none')) },
+    { key: 'sizes', label: 'Sizes available', fmt: (v) => v ?? noOps('No stock') },
+    { key: 'exTill', label: 'Exceptions', fmt: (v, r) => `<div style="display:flex;gap:4px;flex-wrap:wrap;max-width:260px">${exc(r)}</div>` },
   ];
-  const cause = lag ? card(`Atlas: почему отстаёт ${lag.store}`, `<ul class="mx-list">
-      <li><b>Факт против плана:</b> ${fmt.pct(lag.vs)} (${fmt.eur(lag.net)} против ${fmt.eur(lag.plan)}, без НДС).</li>
-      <li><b>Наличие:</b> нет доступных базовых размеров ${lag.missing.length ? esc(lag.missing.join(', ')) : '—'} <span class="mx-muted">([Проект] допущение: базовые размеры 38–40 ключевой капсулы Atelier Verve)</span>.</li>
-      <li><b>Неразобранная приёмка:</b> ${lag.exRamp ? `${lag.exRamp} пост. на рампе` : ''}${lag.exPending.length ? `${lag.exPending.map((s) => `${esc(s.id)} (${esc(STAGE[s.stage])}, срок ${dmy(s.due)})`).join(', ')} — товар ещё не принят и не доступен к продаже` : noOps('нет')}.</li>
-      <li><b>Операционные сбои:</b> ${lag.exNoSrc ? `${noSource('POS за смену 14.11', 'POS')} — флаг неполного дня` : noOps('нет')}${lag.discountNet ? `; ручные скидки ${fmt.eur(lag.discountNet)} без НДС` : ''}.</li>
-    </ul><p class="mx-muted">Atlas отделяет дефицит размеров и неразобранную приёмку от проблем конверсии и возвратов. Решение — за Owner / операционным руководством.</p>
-    <div class="mx-actions">${routeAllowed(role, '/dd/stock') ? link(`/dd/stock?store=${lag.id}`, 'Deep Dive: Stock') : ''}${routeAllowed(role, '/dd/sales') ? link(`/dd/sales?store=${lag.id}`, 'Deep Dive: Sales & Margin') : ''}${link('/till', 'Смены и чеки')}${routeAllowed(role, '/receiving') ? link('/receiving', 'Receiving & Stock') : ''}</div>`, { hero: true }) : '';
-  const body = `<p class="mx-muted">LFL: сопоставимый период — сезон ${AS_OF.season} по ${AS_OF.week}. День без источника POS помечается флагом неполного дня; несопоставимые дни (ремонт, закрытие) помечаются как исключённые из LFL.</p>
-    ${table(cols, rows, { flag: (r) => r === lag, onRow: (r) => (routeAllowed(role, '/dd/sales') ? `/dd/sales?store=${r.id}` : '/till') })}
-    <div style="margin-top:14px">${cause}</div>`;
-  return { html: screen({ title: 'Stores · сравнение магазинов (LFL)', question: 'Какой магазин отстаёт и что это объясняет — продажи, ассортимент/наличие или операционные сбои?', body }), bind: (root) => bindRows(root) };
+  const cause = lag ? card(`Atlas · why ${lag.store} is behind`, `<p class="mx-big">${esc(lag.store)} is at ${fmt.pct(lag.vs)} of plan</p>
+      <ul class="mx-list">
+      <li><b>Actual vs plan:</b> ${fmt.eur(lag.net)} vs ${fmt.eur(lag.plan)}, both excl. VAT.</li>
+      <li><b>Availability:</b> core sizes not available: ${lag.missing.length ? esc(lag.missing.join(', ')) : '—'} <span class="mx-muted">(assumption: core sizes 38–40 of the Atelier Verve key capsule)</span>.</li>
+      <li><b>Unprocessed receiving:</b> ${lag.exRamp ? `${lag.exRamp} on the ramp; ` : ''}${lag.exPending.length ? `${lag.exPending.map((s) => `${esc(s.id)} (${esc(STAGE[s.stage].toLowerCase())}, due ${dmy(s.due)})`).join(', ')} — not yet received or available to sell` : noOps('none')}.</li>
+      <li><b>Operations:</b> ${lag.exNoSrc ? `${noSource('POS for the 14 Nov shift', 'POS')} — incomplete day flagged` : noOps('none')}${lag.discountNet ? `; manual discounts ${fmt.eur(lag.discountNet)} excl. VAT` : ''}.</li>
+    </ul><p class="mx-muted">Atlas separates size gaps and unprocessed receiving from conversion and returns. The decision is the Owner’s.</p>
+    <div class="mx-actions">${routeAllowed(role, '/dd/stock') ? link(`/dd/stock?store=${lag.id}`, 'Deep Dive: Stock', 'mx-btn mx-primary') : ''}${routeAllowed(role, '/dd/sales') ? link(`/dd/sales?store=${lag.id}`, 'Deep Dive: Sales & Margin') : ''}${link('/till', 'Shifts & receipts')}${routeAllowed(role, '/receiving') ? link('/receiving', 'Receiving & Stock') : ''}</div>`, { hero: true }) : '';
+  const body = `${cause}${gap}
+    ${card(`Like-for-like · season ${AS_OF.season} to ${AS_OF.week}`, `${table(cols, rows, { flag: (r) => r === lag, onRow: (r) => (routeAllowed(role, '/dd/sales') ? `/dd/sales?store=${r.id}` : '/till') })}
+      <p class="mx-muted" style="margin-top:10px">A day without POS source is flagged incomplete; non-comparable days (refit, closure) are excluded from LFL.</p>`)}`;
+  return { html: screen({ eyebrow: 'Store Operations · Stores', title: 'Stores · like-for-like', question: 'Which store is behind, and is it sales, assortment and availability, or operations?', body }), bind: (root) => bindRows(root) };
 }
 
 // ───────────────────────────── Sales & Till (EOD) ─────────────────────────────
 function till({ role, params }) {
   const shifts = read(role, 'shifts');
   const multi = new Set(shifts.map((s) => s.store)).size > 1;
-  if (!shifts.length) return { html: screen({ title: 'Sales & Till · EOD', question: 'Как закрыть смену без расхождений?', body: noOps('Операций не зафиксировано') }) };
+  const head = { eyebrow: 'Store Operations · Sales & Till', title: 'Sales & Till · end of day' };
+  if (!shifts.length) return { html: screen({ ...head, question: 'How do I close the shift without discrepancies?', body: noOps('No operations recorded') }) };
   const rank = (s) => (s.variance || s.state === 'no_source' ? 2 : s.state === 'open' ? 1 : 0);
   const sorted = [...shifts].sort((a, b) => rank(b) - rank(a) || b.date.localeCompare(a.date));
   let focus = sorted[0];
-  if (params.shift) { focus = shifts.find((s) => s.id === params.shift); if (!focus) throw new AccessDenied(`смена ${params.shift} вне вашего доступа`); }
+  if (params.shift) { focus = shifts.find((s) => s.id === params.shift); if (!focus) throw new AccessDenied(`shift ${params.shift} is outside your access`); }
   const pos = sourceOf(role, 'pos');
-  const ns = (r, f) => (r.state === 'no_source' ? noSource('POS за смену', 'POS') : f());
+  const ns = (r, f) => (r.state === 'no_source' ? noSource('POS for the shift', 'POS') : f());
   const cols = [
-    { key: 'id', label: 'Смена', fmt: (v) => `<a href="#/till?shift=${esc(v)}">${esc(v)}</a>` },
-    ...(multi ? [{ key: 'store', label: 'Магазин', fmt: (v) => esc(fmt.store(v)) }] : []),
-    { key: 'date', label: 'Дата', fmt: (v) => dmy(v) }, { key: 'cashier', label: 'Кассир', fmt: (v) => esc(fmt.person(v)) },
-    { key: 'state', label: 'Статус', fmt: (v, r) => shiftTag(r) },
-    { key: 'terminalCard', label: 'Терминал (карта)', num: true, always: true, fmt: (v, r) => ns(r, () => eur(v)) },
-    { key: 'receiptsCard', label: 'Чеки (карта)', num: true, always: true, fmt: (v, r) => ns(r, () => eur(v)) },
-    { key: 'tillCash', label: 'Касса (наличные)', num: true, always: true, fmt: (v, r) => ns(r, () => eur(v)) },
-    { key: 'variance', label: 'Отклонение', always: true, fmt: (v, r) => ns(r, () => (v ? `${tag(eur(v.amount).replace(/<[^>]+>/g, ''), 'bad')}` : noOps('нет'))) },
+    { key: 'id', label: 'Shift', fmt: (v) => `<a href="#/till?shift=${esc(v)}">${esc(v)}</a>` },
+    ...(multi ? [{ key: 'store', label: 'Store', fmt: (v) => esc(fmt.store(v)) }] : []),
+    { key: 'date', label: 'Date', fmt: (v) => dmy(v) }, { key: 'cashier', label: 'Cashier', fmt: (v) => esc(fmt.person(v)) },
+    { key: 'state', label: 'Status', fmt: (v, r) => shiftTag(r) },
+    { key: 'terminalCard', label: 'Terminal (card)', num: true, always: true, fmt: (v, r) => ns(r, () => eur(v)) },
+    { key: 'receiptsCard', label: 'Receipts (card)', num: true, always: true, fmt: (v, r) => ns(r, () => eur(v)) },
+    { key: 'tillCash', label: 'Till (cash)', num: true, always: true, fmt: (v, r) => ns(r, () => eur(v)) },
+    { key: 'variance', label: 'Variance', always: true, fmt: (v, r) => ns(r, () => (v ? `${tag(eur(v.amount).replace(/<[^>]+>/g, ''), 'bad')}` : noOps('none'))) },
   ];
-  const shiftTable = `<p class="mx-muted">Все суммы смены — суммы платежей, с НДС. Разбивка без НДС / НДС — в панели сверки.</p>${table(cols, sorted, { flag: (r) => rank(r) === 2 })}`;
+  const shiftTable = card('Shifts', `${table(cols, sorted, { flag: (r) => rank(r) === 2 })}<p class="mx-muted" style="margin-top:10px">Shift amounts are payment amounts, incl. VAT. The excl. VAT / VAT split is in the reconciliation panel.</p>`,
+    { extra: tag('incl. VAT', 'info') + ' ' });
 
   let panel; let actions = '';
   if (focus.state === 'no_source') {
-    panel = card(`Сверка смены ${focus.id}`, `<p>${noSource('данные POS за смену — касса, терминал и чеки не получены', 'POS')}</p>
-      <p>${tag('POS не синхронизирован: финальное закрытие смены заблокировано', 'bad')}</p><p class="mx-muted">Это не «0 продаж»: без источника суммы не показываются и не оцениваются.</p>`, { hero: true });
+    panel = card(`Reconciliation · ${focus.id}`, `<p class="mx-big">No POS data for this shift</p><p>${noSource('POS shift data — till, terminal and receipts not received', 'POS')}</p>
+      <p>${tag('POS out of sync: final shift close is blocked', 'bad')}</p><p class="mx-muted">This is not "0 sales": without a source, amounts are neither shown nor estimated.</p>`, { hero: true });
   } else {
     const v = focus.variance;
     const diffCard = focus.terminalCard - focus.receiptsCard;
     const vatRow = (label, incl) => ({ k: label, incl, net: fmt.netOf(incl), vat: incl - fmt.netOf(incl) });
-    const vatRows = [vatRow('Чеки по карте', focus.receiptsCard), vatRow('Чеки наличными', focus.receiptsCash), vatRow('Возвраты по карте', focus.returnsCard), vatRow('Возвраты наличными', focus.returnsCash)];
+    const vatRows = [vatRow('Card receipts', focus.receiptsCard), vatRow('Cash receipts', focus.receiptsCash), vatRow('Card refunds', focus.returnsCard), vatRow('Cash refunds', focus.returnsCash)];
     const lines = attempt(() => read(role, 'receiptLines'));
     const manual = lines.ok ? lines.v.filter((l) => l.store === focus.store && l.at.slice(0, 10) === focus.date && l.reason === 'manual') : [];
     const returns = lines.ok ? lines.v.filter((l) => l.store === focus.store && l.at.slice(0, 10) === focus.date && l.kind === 'return') : [];
     const synced = Boolean(pos);
-    panel = card(`Сверка смены ${focus.id}`, `
-      <div class="mx-status">
-        <div><small class="mx-muted">Учётная касса (наличные)</small><br><b>${eur(focus.tillCash)}</b></div>
-        <div><small class="mx-muted">Платёжный терминал (карта)</small><br><b>${eur(focus.terminalCard)}</b></div>
-        <div><small class="mx-muted">Чеки: карта / наличные</small><br><b>${eur(focus.receiptsCard)}</b> / <b>${eur(focus.receiptsCash)}</b></div>
-        <div><small class="mx-muted">Терминал − чеки по карте</small><br><b>${diffCard ? eur(diffCard) : noOps('Совпадает')}</b></div>
+    const signed = (x) => (x < 0 ? `−${eur(-x)}` : `+${eur(x)}`);
+    const panelBody = `
+      <p class="mx-big">${diffCard ? `Card terminal is ${eur(Math.abs(diffCard))} ${diffCard < 0 ? 'below' : 'above'} card receipts` : 'Terminal, till and receipts agree'}</p>
+      <div class="mx-kpis" style="grid-template-columns:repeat(auto-fit,minmax(112px,1fr))">
+        ${kpi('Till · cash', eur(focus.tillCash))}
+        ${kpi('Terminal · card', eur(focus.terminalCard))}
+        ${kpi('Receipts · card', eur(focus.receiptsCard))}
+        ${kpi('Receipts · cash', eur(focus.receiptsCash))}
+        ${kpi('Terminal − receipts', diffCard ? signed(diffCard) : kEmpty('Matches'), 'card')}
       </div>
-      <h4 class="mx-muted">НДС и без НДС раздельно</h4>
-      ${table([{ key: 'k', label: 'Операция' }, { key: 'incl', label: 'С НДС', num: true, fmt: (x) => (x ? eur(x) : noOps('нет операций')) }, { key: 'net', label: 'Без НДС', num: true, fmt: (x, r) => (r.incl ? eur(x) : '—') }, { key: 'vat', label: 'НДС', num: true, fmt: (x, r) => (r.incl ? eur(x) : '—') }], vatRows)}
-      <h4 class="mx-muted">Возвраты с основанием</h4>
-      ${focus.returnsCash || focus.returnsCard ? `<ul class="mx-list">${returns.length ? returns.map((r) => `<li>Чек ${esc(r.receipt)} · основание: ${esc(r.reason ?? '—')} · ${esc(r.tender)}</li>`).join('')
-        : v ? `<li>${esc(v.cause)} · ${eur(v.amount)} <span class="mx-muted">с НДС</span> · основание возврата: ${noSource('основание в строке чека', 'POS')}</li>` : ''}</ul>` : noOps('Возвратов не зафиксировано')}
-      <h4 class="mx-muted">Ручные скидки</h4>
-      ${!lines.ok ? noAccess(`строки чеков магазина (${lines.what})`) : manual.length ? `<ul class="mx-list">${manual.map((l) => `<li>Чек ${esc(l.receipt)} · ${eur(l.netDiscount)} без НДС · ${l.approved ? tag('Утверждена', 'good') : tag('Без утверждения', 'bad')}</li>`).join('')}</ul>` : noOps('Ручных скидок не зафиксировано')}
-      <p class="mx-muted">POS обновлён: ${esc(stamp(pos?.freshness))}${synced ? '' : ' · рассинхрон: финальное закрытие заблокировано'}</p>`, { hero: true });
-
-    const atlasCard = v ? card('Atlas: точная причина расхождения', `<p>${esc(v.cause)}. Разница по карте ${eur(v.amount)} <span class="mx-muted">(с НДС)</span>.</p>
-      <ol><li>Открыть чек возврата и исходную продажу, сверить способ оплаты.</li><li>Оформить корректировку способа возврата (на карту, как исходная продажа).</li><li>Пересверить терминал и чеки по карте.</li><li>Закрыть смену в статусе «Закрыта и сверена».</li></ol>
-      <p class="mx-muted">Открытие расхождения ≠ списание или возврат. При расхождении выше порога (задаётся в Settings) — уведомление Finance.</p>`) : '';
+      <p class="mx-muted" style="margin-top:12px">POS updated ${esc(stamp(pos?.freshness))}${synced ? '' : ' · out of sync: final close is blocked'}</p>`;
+    const vatSplit = card('VAT split', table([{ key: 'k', label: 'Operation' }, { key: 'incl', label: 'Incl. VAT', num: true, fmt: (x) => (x ? eur(x) : noOps('none')) }, { key: 'net', label: 'Excl. VAT', num: true, fmt: (x, r) => (r.incl ? eur(x) : '—') }, { key: 'vat', label: 'VAT', num: true, fmt: (x, r) => (r.incl ? eur(x) : '—') }], vatRows));
+    const refunds = card('Refunds with reason', focus.returnsCash || focus.returnsCard ? `<ul class="mx-list">${returns.length ? returns.map((r) => `<li>Receipt ${esc(r.receipt)} · reason: ${esc(r.reason ?? '—')} · ${esc(r.tender)}</li>`).join('')
+      : v ? `<li>${esc(v.cause)}<br><b>${eur(v.amount)}</b> <span class="mx-muted">incl. VAT</span></li><li>Refund reason: ${noSource('reason on the receipt line', 'POS')}</li>` : ''}</ul>` : noOps('No refunds recorded'));
+    const discounts = card('Manual discounts', !lines.ok ? noAccess(`store receipt lines (${lines.what})`) : manual.length ? `<ul class="mx-list">${manual.map((l) => `<li class="mx-row"><span>Receipt ${esc(l.receipt)} · ${eur(l.netDiscount)} <span class="mx-muted">excl. VAT</span></span>${l.approved ? tag('Approved', 'good') : tag('Not approved', 'bad')}</li>`).join('')}</ul>` : noOps('No manual discounts recorded'));
 
     if (role === 'store' && focus.state !== 'closed_reconciled') {
-      actions = `<div class="mx-actions">${v ? btn('Оформить корректировку', 'data-fix', true) : ''}${btn('Закрыть смену', `data-close ${v || !synced ? 'disabled' : ''}`)}</div>
-        <p class="mx-muted" data-out>${v ? 'Закрытие заблокировано до корректировки расхождения.' : ''}</p>`;
+      actions = `<div class="mx-actions">${v ? btn('Record correction', 'data-fix', true) : ''}${btn('Close shift', `data-close ${v || !synced ? 'disabled' : ''}`)}</div>
+        <p class="mx-muted" data-out>${v ? 'Close is blocked until the discrepancy is corrected.' : ''}</p>`;
     } else if (role === 'advisor' && v) {
-      actions = `<p>${tag('Кассир не может закрыть расхождение', 'warn')} Корректировку и закрытие смены подтверждает менеджер магазина.</p>`;
+      actions = `<p style="margin-top:12px">${tag('Cashier cannot close this discrepancy', 'warn')}</p><p class="mx-muted">The store manager confirms the correction and the shift close.</p>`;
     } else if (focus.state !== 'closed_reconciled') {
-      actions = `<p class="mx-muted">Только просмотр: корректировку и закрытие смены подтверждает менеджер магазина с нужным правом.</p>`;
+      actions = `<p class="mx-muted" style="margin-top:12px">View only: the store manager with the right confirms the correction and the shift close.</p>`;
     }
-    panel += atlasCard ? `<div style="margin-top:14px">${atlasCard}</div>` : '';
+    const atlasCard = v ? card('Atlas · exact cause', `<p>${esc(v.cause)}. Card difference <b>${eur(v.amount)}</b> <span class="mx-muted">incl. VAT</span>.</p>
+      <ol style="margin:0 0 10px;padding-left:18px;color:var(--mx-text2);line-height:1.8"><li>Open the refund receipt and the original sale; compare tender.</li><li>Correct the refund method (to card, like the original sale).</li><li>Re-check terminal against card receipts.</li><li>Close the shift as “Closed &amp; reconciled”.</li></ol>
+      <p class="mx-muted">Opening a discrepancy is not a write-off or a refund. Above the threshold (set in Settings), Finance is notified.</p>`) : '';
+    panel = card(`Reconciliation · ${focus.id}`, `${panelBody}${atlasCard ? actions : ''}`, { hero: true, extra: `${shiftTag(focus)} ` });
+    if (atlasCard) actions = '';
+    panel = `${atlasCard ? `<div class="mx-grid mx-g2">${panel}${atlasCard}</div>` : panel}${atlasCard ? '' : actions}${gap}<div class="mx-grid">${vatSplit}${refunds}${discounts}</div>`;
+    actions = '';
   }
 
-  const body = `${shiftTable}<div style="margin-top:14px">${panel}</div>${actions}
-    <p class="mx-muted">Закупочные цены в кассе не показываются. Проверка результата: смена «Закрыта и сверена», суммы совпадают с Deep Dive по продажам.</p>`;
+  const body = `${panel}${actions}${gap}${shiftTable}
+    <p class="mx-muted" style="margin-top:12px">Purchase prices are never shown at the till. Check: shift “Closed &amp; reconciled”, amounts match Deep Dive Sales.</p>`;
   return {
-    html: screen({ title: 'Sales & Till · EOD', question: 'Как оформить возврат или закрыть смену без расхождений?', body }),
+    html: screen({ ...head, question: 'How do I process a refund or close the shift without discrepancies?', body }),
     bind(root) {
       const out = root.querySelector('[data-out]'); const close = root.querySelector('[data-close]');
-      root.querySelector('[data-fix]')?.addEventListener('click', (e) => { e.target.disabled = true; if (close) close.disabled = false; out.textContent = 'Макет: корректировка оформлена в рамках прав менеджера (ничего не записано). Теперь смену можно закрыть.'; });
-      close?.addEventListener('click', () => { close.disabled = true; out.textContent = 'Макет: смена в статусе «Закрыта и сверена» (только на этой странице).'; });
+      root.querySelector('[data-fix]')?.addEventListener('click', (e) => { e.target.disabled = true; if (close) close.disabled = false; out.textContent = 'Mockup: correction recorded within the manager’s rights (nothing saved). The shift can now be closed.'; });
+      close?.addEventListener('click', () => { close.disabled = true; out.textContent = 'Mockup: shift is “Closed & reconciled” (this page only).'; });
     },
   };
 }
@@ -396,53 +421,55 @@ function sell({ role, params }) {
   const styles = read(role, 'styles');
   const price = (styleId) => styles.find((s) => s.id === styleId)?.retail ?? null;
   const store = storesFor(role)[0];
-  const list = avail.length ? `<ul class="mx-list">${avail.map((x) => `<li class="mx-row"><span><span class="mx-img" style="display:inline-grid;width:36px;height:46px;vertical-align:middle">${esc(styles.find((s) => s.id === x.style)?.img ?? '')}</span>
-      <b>${esc(x.name)}</b> · размер ${esc(x.size)} · доступно ${x.available} · ${eur(price(x.style))} <span class="mx-muted">с НДС</span></span>${btn('В корзину', `data-add="${esc(x.sku)}"`)}</li>`).join('')}</ul>`
-    : noOps('Доступных к продаже единиц нет');
-  const body = `<p>${tag('Макет: оплата не проводится, чек не печатается, остаток не меняется', 'warn')}</p>
-    <div class="mx-grid">
-      ${card(`Подтверждённое наличие · ${fmt.store(store)}`, `<p class="mx-muted">Только физически принятые и свободные единицы своего магазина. В пути, на приёмке и в резерве не продаются.</p>${list}`)}
-      ${card('Корзина и чек', `<div data-basket>${noOps('Корзина пуста')}</div>
-        <label class="mx-muted">Скидка <select class="mx-input" data-disc><option value="0">0% — без подтверждения</option><option value="10" disabled>10% — требует подтверждения менеджера</option></select></label>
-        <p class="mx-muted">Разрешённая скидка: правило магазина в макете не задано, ручная скидка требует подтверждения менеджера.</p>
-        <label class="mx-muted">Способ оплаты <select class="mx-input" data-pay><option value="card">Карта (терминал)</option><option value="cash">Наличные</option></select></label>
-        <div class="mx-actions">${btn('Провести продажу (макет)', 'data-sell', true)}</div><p class="mx-muted" data-out></p>`, { hero: true })}
+  const list = avail.length ? `<ul class="mx-list">${avail.map((x) => `<li class="mx-row">
+      <span style="display:flex;gap:12px;align-items:center"><span class="mx-img" style="width:40px;height:52px" title="${esc(styles.find((s) => s.id === x.style)?.img ?? '')}"></span>
+      <span><b>${esc(x.name)}</b><br><span class="mx-muted">Size ${esc(x.size)} · ${x.available} available · ${eur(price(x.style))} incl. VAT</span></span></span>${btn('Add', `data-add="${esc(x.sku)}"`)}</li>`).join('')}</ul>`
+    : noOps('No units available to sell');
+  const body = `<p>${tag('Mockup', 'warn')} <span class="mx-muted">No payment is taken, no receipt printed, stock stays unchanged.</span></p>
+    <div class="mx-grid mx-g2" style="margin-top:12px">
+      ${card(`Confirmed availability · ${fmt.store(store)}`, `<p class="mx-muted">Physically accepted, unreserved units of your store only. In transit, in receiving and reserved are not for sale.</p>${list}`)}
+      ${card('Basket & receipt', `<div data-basket>${noOps('Basket is empty')}</div>
+        <div class="mx-actions" style="margin-top:14px">
+        <label class="mx-muted">Discount <select class="mx-input" data-disc><option value="0">0% — no approval</option><option value="10" disabled>10% — needs manager approval</option></select></label>
+        <label class="mx-muted">Payment <select class="mx-input" data-pay><option value="card">Card (terminal)</option><option value="cash">Cash</option></select></label></div>
+        <p class="mx-muted" style="margin-top:8px">No store discount rule is set in the mockup; a manual discount needs manager approval.</p>
+        <div class="mx-actions"><button class="mx-btn mx-primary" data-sell style="flex:1;justify-content:center;padding:14px">Complete sale (mockup)</button></div><p class="mx-muted" data-out></p>`, { hero: true })}
     </div>`;
   return {
-    html: screen({ title: 'Sell', question: 'Как провести продажу без расхождений?', body }),
+    html: screen({ eyebrow: 'Store Operations · Sell', title: 'Sell', question: 'How do I complete a sale without discrepancies?', body }),
     bind(root) {
       const basket = [];
       const draw = () => {
         const box = root.querySelector('[data-basket]');
-        if (!basket.length) { box.innerHTML = noOps('Корзина пуста'); return; }
+        if (!basket.length) { box.innerHTML = noOps('Basket is empty'); return; }
         const total = basket.reduce((a, x) => a + price(x.style), 0); const net = fmt.netOf(total);
         box.innerHTML = `<ul class="mx-list">${basket.map((x) => `<li class="mx-row"><span>${esc(x.name)} · ${esc(x.size)}</span><span>${eur(price(x.style))}</span></li>`).join('')}</ul>
-          <p>Итого к оплате: <b>${eur(total)}</b> <span class="mx-muted">с НДС</span></p><p class="mx-muted">в т. ч. без НДС ${eur(net)} · НДС ${eur(total - net)}</p>`;
+          <p class="mx-big" style="margin-top:10px">Total ${eur(total)} <span class="mx-muted">incl. VAT</span></p><p class="mx-muted">of which ${eur(net)} excl. VAT · VAT ${eur(total - net)}</p>`;
       };
       const add = (sku) => { const x = avail.find((a) => a.sku === sku); if (!x) return; if (basket.filter((b) => b.sku === sku).length >= x.available) return; basket.push(x); draw(); };
       root.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => add(b.dataset.add)));
       if (params.sku) add(params.sku);
       root.querySelector('[data-sell]').addEventListener('click', () => {
         const pay = root.querySelector('[data-pay]').value;
-        root.querySelector('[data-out]').textContent = basket.length ? `Макет: чек сформирован (${pay === 'card' ? 'карта' : 'наличные'}), оплата не проводилась. В рабочей системе после продажи карточка Delivery Match по этой вещи снимается.` : 'Корзина пуста.';
+        root.querySelector('[data-out]').textContent = basket.length ? `Mockup: receipt created (${pay === 'card' ? 'card' : 'cash'}), no payment taken. In the live system, the Delivery Match card for this item is withdrawn after the sale.` : 'Basket is empty.';
       });
     },
   };
 }
 
 // ───────────────────────────── Team & Academy ─────────────────────────────
-const SKILLS = [['ru', 'Русский'], ['en', 'English'], ['av-fit', 'Посадка Atelier Verve']];
+const SKILLS = [['ru', 'Russian'], ['en', 'English'], ['av-fit', 'Atelier Verve fit']];
 function team({ role }) {
   const t = read(role, 'team');
   let body;
   if (role === 'advisor') {
     const m = t.mine;
     body = `<div class="mx-grid">
-      ${card('My Performance', m ? `<div class="mx-kpis">${kpi('Обещания выполнены', String(m.promisesKept))}${kpi('Обещания открыты', String(m.promisesOpen))}${kpi('Follow-up', String(m.followUps))}${kpi('Примерки', String(m.fittings))}</div>
-        <p>Навыки: ${m.skills.map((s) => tag(SKILLS.find(([k]) => k === s)?.[1] ?? s, 'good')).join(' ')}</p>
-        <p class="mx-muted">Продажи в деньгах — только при отдельном решении компании о видимости. Без комиссий и цифр коллег.</p>` : `<p>План адаптации нового сотрудника</p>${noOps('Личного прогресса ещё нет')}`, { hero: true })}
+      ${card('My Performance', m ? `<div class="mx-kpis">${kpi('Promises kept', String(m.promisesKept))}${kpi('Promises open', String(m.promisesOpen))}${kpi('Follow-ups', String(m.followUps))}${kpi('Fittings', String(m.fittings))}</div>
+        <p style="margin-top:12px">Skills: ${m.skills.map((s) => tag(SKILLS.find(([k]) => k === s)?.[1] ?? s, 'good')).join(' ')}</p>
+        <p class="mx-muted">Sales in money only if the company decides to show them. No commissions, no colleagues’ figures.</p>` : `<p>Onboarding plan for a new team member</p>${noOps('No personal progress yet')}`, { hero: true })}
       ${feedCard(t.feed)}${recognitionCard(t.recognition)}${academyCard(t.academy, false)}
-    </div><p class="mx-muted" style="margin-top:12px">График и матрица навыков команды ведёт менеджер магазина. ${noAccess('кадровые заметки менеджера')}</p>`;
+    </div><p class="mx-muted" style="margin-top:12px">The store manager owns the rota and the skills matrix. ${noAccess('manager’s HR notes')}</p>`;
   } else {
     const own = storesFor(role);
     const rota = t.rota.filter((r) => own.includes(r.store));
@@ -451,30 +478,33 @@ function team({ role }) {
       for (const [k] of SKILLS) o[k] = r.slots.some((s) => s.skills.includes(k));
       return o;
     });
-    const cols = [{ key: 'day', label: 'Смена' }, ...(own.length > 1 ? [{ key: 'store', label: 'Магазин' }] : []), { key: 'people', label: 'Сотрудники' },
-      ...SKILLS.map(([k, l]) => ({ key: k, label: l, fmt: (v) => (v ? tag('покрыто', 'good') : tag('пробел', 'bad')) })),
-      { key: 'gap', label: 'Пробел', fmt: (v) => (v ? esc(v) : noOps('нет')) }];
+    const cols = [{ key: 'day', label: 'Shift' }, ...(own.length > 1 ? [{ key: 'store', label: 'Store' }] : []), { key: 'people', label: 'Team' },
+      ...SKILLS.map(([k, l]) => ({ key: k, label: l, fmt: (v) => (v ? tag('Covered', 'good') : tag('Gap', 'bad')) })),
+      { key: 'gap', label: 'Gap', fmt: (v) => (v ? esc(v) : noOps('none')) }];
     const gaps = rota.filter((r) => r.gap);
-    body = `${card('Rota / Schedule: покрытие смен и навыков', rows.length ? table(cols, rows, { flag: (r) => Boolean(r.gap) }) : noOps('Смен в графике нет'), { hero: true })}
-      ${gaps.length ? `<div style="margin-top:14px">${card('Atlas: предложение', `<ul class="mx-list">${gaps.map((g) => `<li>${esc(g.day)}: ${esc(g.gap)}. Варианты: парная смена с сотрудником, у которого есть навык, или короткий модуль Academy.</li>`).join('')}</ul>
-        ${role === 'store' ? `<div class="mx-actions">${btn('Назначить модуль Academy', 'data-assign', true)}${btn('Отметить наставника в Recognition', 'data-recog')}</div><p class="mx-muted" data-out></p>` : '<p class="mx-muted">Смены утверждает и обучение назначает менеджер магазина.</p>'}`)}</div>` : ''}
+    const proposal = gaps.length ? card('Atlas · proposal', `<p class="mx-big">Skill gap on ${esc(gaps.map((g) => g.day).join(', '))}</p>
+        <ul class="mx-list">${gaps.map((g) => `<li><b>${esc(g.day)}</b> · ${esc(g.gap)}</li>`).join('')}</ul>
+        <p class="mx-muted" style="margin-top:8px">Options: pair the shift with a colleague who has the skill, or assign a short Academy module.</p>
+        ${role === 'store' ? `<div class="mx-actions">${btn('Assign Academy module', 'data-assign', true)}${btn('Credit a mentor in Recognition', 'data-recog')}</div><p class="mx-muted" data-out></p>` : '<p class="mx-muted">The store manager approves shifts and assigns training.</p>'}`, { hero: true }) : '';
+    body = `${proposal}${proposal ? gap : ''}
+      ${card('Rota · shift and skill coverage', rows.length ? table(cols, rows, { flag: (r) => Boolean(r.gap) }) : noOps('No shifts in the rota'))}
       <div class="mx-grid" style="margin-top:14px">
-        ${card('My Performance', '<p class="mx-muted">Личный прогресс виден только самому сотруднику. Комиссии и цифры коллег не показываются; это не рейтинг по продажам.</p>')}
+        ${card('My Performance', '<p class="mx-muted">Personal progress is visible only to the team member. No commissions or colleagues’ figures; not a sales ranking.</p>')}
         ${feedCard(t.feed)}${recognitionCard(t.recognition)}${academyCard(t.academy, true)}
       </div>`;
   }
   return {
-    html: screen({ title: 'Team & Academy', question: 'Где не хватает покрытия смен или навыков, кому нужна помощь и что команде подготовить?', body }),
+    html: screen({ eyebrow: 'Store Operations · Team & Academy', title: 'Team & Academy', question: 'Where are shift or skill gaps, who needs help, and what should the team prepare?', body }),
     bind(root) {
       const out = root.querySelector('[data-out]');
-      root.querySelector('[data-assign]')?.addEventListener('click', () => { out.textContent = 'Макет: модуль назначен (только на этой странице).'; });
-      root.querySelector('[data-recog]')?.addEventListener('click', () => { out.textContent = 'Макет: наставник отмечен в Recognition (только на этой странице).'; });
+      root.querySelector('[data-assign]')?.addEventListener('click', () => { out.textContent = 'Mockup: module assigned (this page only).'; });
+      root.querySelector('[data-recog]')?.addEventListener('click', () => { out.textContent = 'Mockup: mentor credited in Recognition (this page only).'; });
     },
   };
 }
-const feedCard = (feed) => card('Team Feed', feed.length ? `<ul class="mx-list">${feed.map((f) => `<li>${esc(stamp(f.at))} · ${esc(fmt.person(f.by))}: ${esc(f.text)}</li>`).join('')}</ul>` : noOps('Записей нет'));
-const recognitionCard = (rec) => card('Recognition', rec.length ? `<ul class="mx-list">${rec.map((r) => `<li><b>${esc(fmt.person(r.to))}</b> — ${esc(r.for)} <span class="mx-muted">от ${esc(fmt.person(r.by))}, ${dmy(r.at)}</span></li>`).join('')}</ul>` : noOps('Признаний пока нет'));
-const academyCard = (ac, showAssignees) => card('Academy', ac.length ? `<ul class="mx-list">${ac.map((a) => `<li class="mx-row"><span><b>${esc(a.title)}</b> · ${a.minutes} мин${showAssignees ? ` · назначено: ${a.assigned.map((p) => esc(fmt.person(p))).join(', ')}` : ''}</span>${tag(a.state === 'assigned' ? 'Назначен' : a.state, 'info')}</li>`).join('')}</ul>` : noOps('Модулей не назначено'));
+const feedCard = (feed) => card('Team Feed', feed.length ? `<ul class="mx-list">${feed.map((f) => `<li><span class="mx-muted">${esc(stamp(f.at))} · ${esc(fmt.person(f.by))}</span><br>${esc(f.text)}</li>`).join('')}</ul>` : noOps('No posts'));
+const recognitionCard = (rec) => card('Recognition', rec.length ? `<ul class="mx-list">${rec.map((r) => `<li><b>${esc(fmt.person(r.to))}</b> — ${esc(r.for)}<br><span class="mx-muted">from ${esc(fmt.person(r.by))}, ${dmy(r.at)}</span></li>`).join('')}</ul>` : noOps('No recognition yet'));
+const academyCard = (ac, showAssignees) => card('Academy', ac.length ? `<ul class="mx-list">${ac.map((a) => `<li><div class="mx-row"><b>${esc(a.title)}</b>${tag(a.state === 'assigned' ? 'Assigned' : a.state, 'info')}</div><span class="mx-muted">${a.minutes} min${showAssignees ? ` · assigned to ${a.assigned.map((p) => esc(fmt.person(p))).join(', ')}` : ''}</span></li>`).join('')}</ul>` : noOps('No modules assigned'));
 
 export const routes = {
   '/store': storeHome,
