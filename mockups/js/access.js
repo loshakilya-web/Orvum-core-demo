@@ -33,6 +33,8 @@ export const can = (role, right) => Boolean(roleOf(role).rights[right]);
 export const storesFor = (role) => roleOf(role).stores;
 export const personOf = (role) => D.PEOPLE.find((p) => p.id === roleOf(role).person);
 
+// Styles whose landed cost is not in the source (ERP gap): never valued, never in margin.
+const NO_COST = new Set(D.STOCK.filter((x) => x.noCost).map((x) => x.style));
 const netOf = (inclVat) => Math.round((inclVat * 100) / (100 + D.VAT_RATE));
 const styleOf = (id) => D.STYLES.find((s) => s.id === id);
 const brandName = (id) => D.BRANDS.find((b) => b.id === id)?.name ?? id;
@@ -84,7 +86,7 @@ export function read(role, kind, params = {}) {
         const row = { ...x, brand: st.brand, category: st.category, gender: st.gender, name: st.name,
           grossNet: netOf(x.grossInclVat), discountNet: netOf(x.discountInclVat), returnsNet: netOf(x.returnsInclVat), net,
           vat: (x.grossInclVat - x.discountInclVat - x.returnsInclVat) - net };
-        if (r.cost) { const returnedUnits = Math.round(x.returnsInclVat / st.retail); row.cogs = st.id === 'CB-Belt' ? null : (x.units - returnedUnits) * st.cost; row.gp = row.cogs == null ? null : net - row.cogs; row.gm = row.cogs == null || net === 0 ? null : Math.round((row.gp / net) * 1000) / 10; }
+        if (r.cost) { const returnedUnits = Math.round(x.returnsInclVat / st.retail); row.cogs = NO_COST.has(st.id) ? null : (x.units - returnedUnits) * st.cost; row.gp = row.cogs == null ? null : net - row.cogs; row.gm = row.cogs == null || net === 0 ? null : Math.round((row.gp / net) * 1000) / 10; }
         return row;
       });
     }
@@ -92,7 +94,7 @@ export function read(role, kind, params = {}) {
       if (role === 'advisor') throw new AccessDenied('чеки магазина');
       return D.RECEIPT_LINES.filter((x) => inStore(x.store)).map((x) => {
         const row = { ...x, netList: netOf(x.listInclVat), netDiscount: netOf(x.discountInclVat) };
-        if (r.cost && !D.STYLES.find((s) => s.id === x.style)?.noCost) row.cost = styleOf(x.style).cost;
+        if (r.cost && !NO_COST.has(x.style)) row.cost = styleOf(x.style).cost;
         return row;
       });
     }
@@ -152,7 +154,7 @@ export function read(role, kind, params = {}) {
       }
       return out.sort((a, b) => b.rank - a.rank);
     }
-    case 'decisions': return D.DECISIONS.filter((d) => role !== 'advisor' && (role !== 'store' || d.module !== 'Buying / OTB'));
+    case 'decisions': return D.DECISIONS.filter((d) => role !== 'advisor' && (!r.ownStoreOnly || (d.stores.length > 0 && d.stores.every(inStore))));
     case 'tasks': return D.TASKS.filter((t) => ['owner', 'buyer', 'finance'].includes(role) || (role === 'store' && inStore(t.store)) || t.owner === R.person);
     case 'sources': return D.SOURCES.map((s) => (role === 'owner' ? { ...s } : { id: s.id, name: s.name, freshness: s.freshness, recon: s.recon, connected: s.connected }));
     case 'team': {

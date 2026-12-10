@@ -125,7 +125,7 @@ export const RELEASES = [
 
 // Finance: invoices, bank lines, payment pack, close & VAT.
 export const INVOICES = [
-  { id: 'INV-884', supplier: 'av', order: 'AV-114', net: 2130000, vat: 0, due: '2026-11-28', status: 'disputed', owner: 'klara',
+  { id: 'INV-884', supplier: 'av', order: 'AV-114', net: 1107000, vat: 0, due: '2026-11-28', status: 'disputed', owner: 'klara',
     lines: [{ no: '01', style: 'AV-08', billed: 24, unitNet: 41000, received: 24 }, { no: '02', style: 'AV-08 size 40', billed: 3, unitNet: 41000, received: 2, act: 'DA-0418' }],
     diff: 41000, reason: 'Выставлена единица, не принятая на приёмке (акт DA-0418)' },
   { id: 'INV-889', supplier: 'cb', order: 'CB-219', net: 1980000, vat: 0, due: '2026-12-05', status: 'matched', owner: 'klara', lines: [], diff: 0, noLines: true },
@@ -172,15 +172,17 @@ export const MESSAGES = [
 
 // Decisions (Decision Room). Four statuses kept apart: idea → draft → approval → verified.
 export const DECISIONS = [
-  { id: 'D-31', status: 'approval', title: 'Перенос Пальто AV-08 (38, 42) из Old Town в Harbor Gallery', module: 'Season Progress', owner: 'sofia', approver: 'viktor',
+  { id: 'D-31', stores: ['ot', 'hg'], status: 'approval', title: 'Перенос Пальто AV-08 (38, 42) из Old Town в Harbor Gallery', module: 'Season Progress', owner: 'sofia', approver: 'viktor',
     impact: 'Сохраняет полную цену на 5 ед.; ~€2 790 валовой прибыли без НДС (прогноз)', due: '2026-11-16', checkMetric: 'Продажи AV-08 HG за 14 дней', checkDate: '2026-11-30',
     evidence: [{ dd: 'brands', path: ['av', 'Женское', 'Верхняя одежда', 'AV-08', 'ot'] }, { dd: 'stock', path: ['ot', 'Верхняя одежда', 'AV-08'] }], snapshot: '2026-11-14T18:00' },
-  { id: 'D-29', status: 'draft', title: 'Сократить строку 04 заказа CB-219 (Сумка CB-Tote ×30)', module: 'Buying / OTB', owner: 'sofia', approver: 'viktor',
+  { id: 'D-29', stores: [], status: 'draft', title: 'Сократить строку 04 заказа CB-219 (Сумка CB-Tote ×30)', module: 'Buying / OTB', owner: 'sofia', approver: 'viktor',
     impact: 'Возвращает Casa Bellini в лимит OTB: −€5 700 обязательств', due: '2026-11-18', checkMetric: 'Остаток OTB Casa Bellini ≥ 0', checkDate: '2026-11-20',
     evidence: [{ dd: 'otb', path: ['FW26', 'cb', 'CB-219', '04'] }], snapshot: '2026-11-14T18:00' },
-  { id: 'D-33', status: 'idea', title: 'Падение маржи Casa Bellini в Old Town', module: 'Owner Intelligence', owner: 'atlas', approver: null,
+  { id: 'D-33', stores: ['ot'], status: 'idea', title: 'Падение маржи Casa Bellini в Old Town', module: 'Owner Intelligence', owner: 'atlas', approver: null,
     impact: 'Требует разбора: ручные скидки и возвраты лоферов', due: null, evidence: [{ dd: 'sales', path: ['ms', 'ot'] }], snapshot: '2026-11-14T18:00' },
-  { id: 'D-21', status: 'verified', title: 'Перенос Жакета AV-21 40 в Old Town (октябрь)', module: 'Season Progress', owner: 'sofia', approver: 'viktor',
+  { id: 'D-35', stores: ['hg'], status: 'idea', title: 'Расхождение кассы Harbor Gallery 14.11: возврат #4103 наличными по карточной продаже', module: 'Sales & Till', owner: 'atlas', approver: null,
+    impact: 'Корректировка способа возврата до закрытия смены', due: '2026-11-14', evidence: [{ dd: 'sales', path: ['ms', 'hg'] }], snapshot: '2026-11-14T18:00' },
+  { id: 'D-21', stores: ['ot'], status: 'verified', title: 'Перенос Жакета AV-21 40 в Old Town (октябрь)', module: 'Season Progress', owner: 'sofia', approver: 'viktor',
     impact: 'Прогноз: 3 ед. за 14 дней · Факт: 3 ед.', due: '2026-10-20', checkMetric: 'Продажи AV-21 40 OT', checkDate: '2026-11-03', forecast: 3, actual: 3, evidence: [], snapshot: '2026-10-18T18:00' },
 ];
 export const TASKS = [
@@ -192,7 +194,7 @@ export const TASKS = [
 export const SOURCES = [
   { id: 'pos', name: 'POS (кассы)', connected: false, freshness: '2026-11-14T18:00', coverage: 'Harbor Gallery: полностью; Old Town: пропуск 14.11', recon: 'gap', gaps: 1,
     affects: ['Sales & Till', 'Close & VAT', 'Store Home: выручка Old Town', 'Deep Dive: Sales & Margin'] },
-  { id: 'erp', name: 'ERP / себестоимость', connected: false, freshness: '2026-11-13T23:00', coverage: 'Все SKU, кроме CB-Belt', recon: 'ok', gaps: 1, affects: ['Валовая маржа CB-Belt'] },
+  { id: 'erp', name: 'ERP (товар и закупки)', connected: false, freshness: '2026-11-13T23:00', coverage: 'Все SKU, кроме CB-Belt', recon: 'ok', gaps: 1, affects: ['Валовая маржа CB-Belt'] },
   { id: 'scan', name: 'Склад / сканер', connected: false, freshness: '2026-11-14T17:55', coverage: 'Оба магазина', recon: 'ok', gaps: 0, affects: [] },
   { id: 'bank', name: 'Банк', connected: false, freshness: '2026-11-14T07:00', coverage: 'Операционный счёт', recon: 'partial', gaps: 1, affects: ['Bank Lines'] },
   { id: 'crm', name: 'CRM / согласия', connected: false, freshness: '2026-11-14T18:00', coverage: 'Клиенты обоих магазинов', recon: 'ok', gaps: 0, affects: [] },

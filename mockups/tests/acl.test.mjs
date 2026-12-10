@@ -95,3 +95,9 @@ test('Decisions keep their four statuses; Atlas never approves; a message is nev
   assert.throws(() => sendMessage('advisor', ira, 'whatsapp', 'Здравствуйте'));
   assert.ok(sendMessage('advisor', ira, 'email', 'Здравствуйте').manual);
 });
+
+test('T-03 (decisions) Store manager reads only decisions of its own store', () => {
+  const ds = read('store', 'decisions');
+  assert.ok(ds.length > 0 && ds.every((d) => d.stores.length && d.stores.every((s) => s === 'hg')));
+  assert.ok(!JSON.stringify(ds).includes('Old Town'));
+});
