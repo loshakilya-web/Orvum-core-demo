@@ -61,7 +61,7 @@ function rail(role, path) {
   return NAV.map(([pkg, items]) => {
     const mine = items.filter(([r]) => routeAllowed(role, r));
     if (!mine.length) return '';
-    return `<div class="mx-rh">${esc(pkg)}</div>${mine.map(([r, t]) => `<a href="#${r}" ${path === r || (r !== '/' && path.startsWith(`${r}/`)) ? 'aria-current="page"' : ''}>${esc(t)}${r === ROLES[role].home ? '<small>home</small>' : ''}</a>`).join('')}`;
+    return `<div class="mx-rh">${esc(pkg)}</div>${mine.map(([r, t0]) => { const t = role === 'store' && r === '/dd/sales' ? 'Sales' : t0; return `<a href="#${r}" ${path === r || (r !== '/' && path.startsWith(`${r}/`)) ? 'aria-current="page"' : ''}>${esc(t)}${r === ROLES[role].home ? '<small>home</small>' : ''}</a>`; }).join('')}`;
   }).join('');
 }
 function bottom(role, path) {
