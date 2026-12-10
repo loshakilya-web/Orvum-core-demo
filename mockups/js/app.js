@@ -1,7 +1,7 @@
-// [Проект] / Mockup — router, role switcher (exactly five roles), Simple mode, Ask or jump.
+// [Project] / Mockup — router, role switcher (exactly five roles), module rail, Simple mode, Ask or jump.
 import { ROLES, routeAllowed, search, AccessDenied, personOf, storesFor, fmt } from './access.js';
 import { AS_OF } from './data.js';
-import { esc, proj } from './ui.js';
+import { esc } from './ui.js';
 import * as p0 from './screens/p0-core.js';
 import * as p1 from './screens/p1-buying.js';
 import * as p2 from './screens/p2-store.js';
@@ -10,6 +10,15 @@ import * as p4 from './screens/p4-finance.js';
 import * as dd from './screens/deepdives.js';
 
 const REGISTRY = { ...p0.routes, ...p1.routes, ...p2.routes, ...p3.routes, ...p4.routes, ...dd.routes };
+// The rail: every module by package; a role sees only what it may open (routeAllowed judges it, not this list).
+const NAV = [
+  ['Core & Governance', [['/owner', 'Owner Home'], ['/decisions', 'Decision Room · Atlas'], ['/tasks', 'Tasks & Jobs'], ['/connect', 'Connect & Data Trust'], ['/settings', 'Settings & Access']]],
+  ['Buying & Merchandising', [['/buying', 'Buying Home'], ['/otb', 'Open-to-Buy'], ['/season', 'Season Progress'], ['/markdown', 'Intelligent Markdown'], ['/season-margin', 'Season Margin'], ['/brand-network', 'Brand Network']]],
+  ['Store Operations & Stock', [['/store', 'Store Home'], ['/receiving', 'Receiving & Stock'], ['/receiving-queue', 'Receiving Queue'], ['/stores', 'Stores'], ['/till', 'Sales & Till'], ['/sell', 'Sell'], ['/team', 'Team & Academy']]],
+  ['Clienteling & Advisor', [['/myday', 'My Day'], ['/matches', 'Delivery Match'], ['/clients', 'My Clients'], ['/ask-sales', 'Ask ORVUM Sales']]],
+  ['Finance, Control & Release', [['/finance', 'Finance Home'], ['/bank', 'Finance & Reports'], ['/close', 'Close & VAT'], ['/release', 'Delivery Release']]],
+  ['Deep Dive', [['/dd/sales', 'Sales & Margin'], ['/dd/stock', 'Stock'], ['/dd/otb', 'Open-to-Buy'], ['/dd/invoices', 'Supplier Invoices'], ['/dd/brands', 'Brands']]],
+];
 const state = {
   get role() { return localStorage.getItem('mx-role') || 'owner'; }, set role(v) { localStorage.setItem('mx-role', v); },
   get simple() { return localStorage.getItem('mx-simple') === '1'; }, set simple(v) { localStorage.setItem('mx-simple', v ? '1' : '0'); },
@@ -34,39 +43,46 @@ function match(path) {
 }
 
 function header(role) {
-  const R = ROLES[role]; const p = personOf(role);
+  const R = ROLES[role];
   const advisor = role === 'advisor'; const storeOnly = role === 'store';
-  const ctx = advisor ? [`<span class="mx-chip"><b>${esc(fmt.store(storesFor(role)[0]))}</b></span>`, '<span class="mx-chip">Смена: <b>сегодня</b></span>']
-    : storeOnly ? [`<span class="mx-chip"><b>${esc(fmt.store('hg'))}</b></span>`, '<span class="mx-chip">Сегодня · смена · период</span>']
-    : role === 'finance' ? ['<span class="mx-chip">Company: <b>Maison Solaris</b></span>', `<span class="mx-chip">Учётный период: <b>${AS_OF.period}</b></span>`]
-    : ['<span class="mx-chip">Company: <b>Maison Solaris</b></span>', `<span class="mx-chip">Season: <b>${AS_OF.season}</b></span>`, `<span class="mx-chip">Period: <b>${AS_OF.week}</b></span>`];
-  const ph = advisor ? 'Мои клиенты и наличие в магазине' : role === 'buyer' ? 'Бренд, заказ, товар' : role === 'finance' ? 'Счета, поставщики, строки банка' : 'Ask or jump';
-  return `<a class="mx-logo" href="#${R.home}">ORVUM</a><span class="mx-tag mx-proj">Mockup</span>
+  const ctx = advisor ? [`<span class="mx-chip"><b>${esc(fmt.store(storesFor(role)[0]))}</b></span>`, '<span class="mx-chip">Shift <b>today</b></span>']
+    : storeOnly ? [`<span class="mx-chip"><b>${esc(fmt.store('hg'))}</b></span>`, '<span class="mx-chip">Today · shift · period</span>']
+    : role === 'finance' ? ['<span class="mx-chip">Company <b>Maison Solaris</b></span>', `<span class="mx-chip">Accounting period <b>${AS_OF.period}</b></span>`]
+    : ['<span class="mx-chip">Company <b>Maison Solaris</b></span>', `<span class="mx-chip">Season <b>${AS_OF.season}</b></span>`, `<span class="mx-chip">Period <b>${AS_OF.week}</b></span>`];
+  const ph = advisor ? 'My clients and in-store availability' : role === 'buyer' ? 'Brand, order, product' : role === 'finance' ? 'Invoices, suppliers, bank lines' : 'Ask or jump';
+  return `<a class="mx-logo" href="#${R.home}">ORV<i>U</i>M</a><span class="mx-tag mx-proj">Mockup</span>
     <div class="mx-ctx">${ctx.join('')}</div>
     ${advisor ? '<a class="mx-btn mx-primary" href="#/sell">Sell</a>' : ''}
     <div class="mx-search"><input id="mx-q" type="search" placeholder="${esc(ph)}" aria-label="Ask or jump" autocomplete="off"><div class="mx-results" id="mx-res" hidden></div></div>
-    <label class="mx-role">Роль: <select id="mx-role">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${k === role ? 'selected' : ''}>${esc(v.label)} · ${esc(personOf(k).name)}</option>`).join('')}</select></label>
-    <button class="mx-toggle" id="mx-simple" aria-pressed="${state.simple}" title="Только вид: данные, фильтры, права и доказательства не меняются">Simple</button>
-    <span class="mx-muted">${esc(p.name)}</span>`;
+    <label class="mx-role"><select id="mx-role" aria-label="Role">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${k === role ? 'selected' : ''}>${esc(v.label)} · ${esc(personOf(k).name)}</option>`).join('')}</select></label>
+    <button class="mx-toggle" id="mx-simple" aria-pressed="${state.simple}" title="Display only: data, filters, rights and evidence stay the same">Simple</button>`;
+}
+function rail(role, path) {
+  return NAV.map(([pkg, items]) => {
+    const mine = items.filter(([r]) => routeAllowed(role, r));
+    if (!mine.length) return '';
+    return `<div class="mx-rh">${esc(pkg)}</div>${mine.map(([r, t]) => `<a href="#${r}" ${path === r || (r !== '/' && path.startsWith(`${r}/`)) ? 'aria-current="page"' : ''}>${esc(t)}${r === ROLES[role].home ? '<small>home</small>' : ''}</a>`).join('')}`;
+  }).join('');
 }
 function bottom(role, path) {
   const nav = document.getElementById('mx-bottom');
   if (role !== 'advisor') { nav.innerHTML = ''; return; }
-  const items = [['/sell', 'Продать', 'mx-sell'], ['/myday', 'Мой день'], ['/clients', 'Клиенты'], ['/matches', 'Матчи']];
+  const items = [['/sell', 'Sell', 'mx-sell'], ['/myday', 'My day'], ['/clients', 'Clients'], ['/matches', 'Matches']];
   nav.innerHTML = items.map(([r, t, c = '']) => `<a class="${c}" href="#${r}" ${path.startsWith(r) ? 'aria-current="page"' : ''}>${t}</a>`).join('');
 }
-const noRights = (what) => `<div class="mx-noaccess"><h2>Нет прав</h2><p>${esc(what)}</p><p class="mx-muted">Данные не загружены: проверка выполнена на уровне чтения, не скрытием.</p><a class="mx-btn" href="#${ROLES[state.role].home}">На свой стартовый экран</a></div>`;
+const noRights = (what) => `<div class="mx-noaccess"><div class="mx-eyebrow">Access</div><h2>No access</h2><p>${esc(what)}</p><p class="mx-muted">No data was loaded: the check runs at the read layer, not by hiding.</p><a class="mx-btn" href="#${ROLES[state.role].home}">Back to my home</a></div>`;
 
 export function render() {
   const role = state.role; const { path, params } = parse();
   document.body.classList.toggle('mx-simple', state.simple);
   document.getElementById('mx-top').innerHTML = header(role);
+  document.getElementById('mx-rail').innerHTML = rail(role, path);
   bottom(role, path);
   const main = document.getElementById('mx-main');
   const [fn, args] = match(path);
   let out;
-  if (!fn) out = { html: noRights(`Экран ${path} не найден или не входит в макет`) };
-  else if (!routeAllowed(role, path)) out = { html: noRights(`Экран ${path} недоступен роли ${ROLES[role].label}`) };
+  if (!fn) out = { html: noRights(`Screen ${path} is not part of this mockup`) };
+  else if (!routeAllowed(role, path)) out = { html: noRights(`${path} is not available to the ${ROLES[role].label} role`) };
   else {
     try { out = fn({ role, path, params: { ...params, ...args }, simple: state.simple }); }
     catch (e) { if (e instanceof AccessDenied) out = { html: noRights(e.message) }; else { out = { html: `<pre>${esc(e.stack)}</pre>` }; console.error(e); } }
@@ -83,7 +99,5 @@ function bindChrome(role) {
     res.innerHTML = hits.map((h) => (h.denied || !h.route ? `<div class="mx-denied">${esc(h.kind)} · ${esc(h.label)}</div>` : `<a href="#${esc(h.route)}">${esc(h.kind)} · ${esc(h.label)}</a>`)).join('');
   });
 }
-window.addEventListener('hashchange', render);
-if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) document.documentElement.dataset.reduced = '1';
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 render();
-export { proj };

@@ -10,7 +10,7 @@ const denied = (fn) => assert.throws(fn, AccessDenied);
 test('T-01 Sales advisor: no other advisor\'s client, no cost, no margin, no Workbench or Deep Dive', () => {
   const mine = read('advisor', 'clients');
   assert.ok(mine.length > 0 && mine.every((c) => c.advisor === 'mark'));
-  denied(() => read('advisor', 'client', { id: 'c-101' })); // Лена's client in Old Town
+  denied(() => read('advisor', 'client', { id: 'c-101' })); // Lena's client in Old Town
   assert.ok(!JSON.stringify(read('advisor', 'styles')).includes('"cost"'));
   denied(() => read('advisor', 'sales'));
   denied(() => read('advisor', 'receiptLines'));
@@ -19,8 +19,8 @@ test('T-01 Sales advisor: no other advisor\'s client, no cost, no margin, no Wor
   assert.ok(avail.every((x) => x.store === 'hg' && !('valueCostNet' in x) && !('onHand' in x)));
   for (const dd of ['sales', 'stock', 'otb', 'invoices', 'brands']) assert.equal(routeAllowed('advisor', `/dd/${dd}`), false);
   for (const r of ['/owner', '/buying', '/finance', '/stores', '/clients/c-101x'.slice(0, 8)]) if (r !== '/clients') assert.equal(routeAllowed('advisor', r), false);
-  assert.ok(search('advisor', 'Ольга').length === 0, 'search finds no other advisor\'s client');
-  assert.equal(atlas('advisor', 'Какая маржа?').denied, true);
+  assert.ok(search('advisor', 'Olga').length === 0, 'search finds no other advisor\'s client');
+  assert.equal(atlas('advisor', 'What is the margin?').denied, true);
 });
 
 test('T-02 Delivery Match never offers expected, in transit, receiving or reserved units', () => {
@@ -30,11 +30,11 @@ test('T-02 Delivery Match never offers expected, in transit, receiving or reserv
     const s = D.STOCK.find((u) => u.sku === x.sku && u.store === x.store);
     assert.ok(s.available > 0, `${x.sku} is available`);
   }
-  // AV-08 40 (in transit), AV-21 38 (receiving), and the reserved AV-08 38 unit for Мария Орлова are not offered to her.
+  // AV-08 40 (in transit), AV-21 38 (receiving), and the reserved AV-08 38 unit for Maria Orlova are not offered to her.
   assert.ok(!m.some((x) => x.sku === 'AV-08-40'));
   assert.ok(!m.some((x) => x.sku === 'AV-21-38'));
   assert.ok(!m.some((x) => x.client === 'c-007' && x.sku === 'AV-08-38'));
-  assert.ok(m.some((x) => x.client === 'c-001' && x.sku === 'AV-08-38'), 'Анна Ковалёва gets the accepted AV-08 38');
+  assert.ok(m.some((x) => x.client === 'c-001' && x.sku === 'AV-08-38'), 'Anna Kovaleva gets the accepted AV-08 38');
   assert.ok(m.every((x) => x.reasons.every((r) => !/%/.test(r))), 'no invented probabilities');
   denied(() => read('store', 'matches'));
 });
@@ -50,16 +50,16 @@ test('T-03 Store manager: no cost, GP, GM, stock value or other store, from Home
   assert.ok(read('store', 'receiptLines').every((x) => x.store === 'hg' && !('cost' in x)));
   assert.equal(routeAllowed('store', '/dd/otb'), false);
   assert.equal(routeAllowed('store', '/dd/invoices'), false);
-  assert.equal(atlas('store', 'Почему упала маржа?').denied, true);
+  assert.equal(atlas('store', 'Why did the margin drop?').denied, true);
 });
 
 test('T-04 Buyer never gets company bank balances: not via Ask or jump, Ask ORVUM or Delivery Release', () => {
   denied(() => read('buyer', 'bankBalance'));
   denied(() => read('buyer', 'bankLines'));
-  const hits = search('buyer', 'баланс банка');
-  assert.ok(hits.every((h) => h.denied || h.kind !== 'Банк'));
+  const hits = search('buyer', 'bank balance');
+  assert.ok(hits.every((h) => h.denied || h.kind !== 'Bank'));
   assert.ok(!JSON.stringify(hits).includes(String(D.BANK.accounts[0].balance)));
-  const a = atlas('buyer', 'Какой остаток денег на счетах?');
+  const a = atlas('buyer', 'What is the cash balance on our bank accounts?');
   assert.equal(a.denied, true);
   assert.ok(!JSON.stringify(a).includes(String(D.BANK.accounts[0].balance)));
   const rel = read('buyer', 'releases');
@@ -76,7 +76,7 @@ test('T-05 (data half) Simple mode is not an input to the read layer: the same r
   }
 });
 
-test('T-06 Finance cannot move a draft payment pack to "Оплачено" without approval and bank confirmation', () => {
+test('T-06 Finance cannot move a draft payment pack to "Paid" without approval and bank confirmation', () => {
   const pack = { ...D.PAYMENT_PACK[0] };
   assert.throws(() => movePack('finance', pack, 'paid'));
   const submitted = movePack('finance', pack, 'submitted');
@@ -92,8 +92,8 @@ test('Decisions keep their four statuses; Atlas never approves; a message is nev
   assert.throws(() => moveDecision('owner', d, 'verified'));
   denied(() => moveDecision('buyer', { ...d, status: 'approval' }, 'approved'));
   const ira = D.CLIENTS.find((c) => c.id === 'c-002');
-  assert.throws(() => sendMessage('advisor', ira, 'whatsapp', 'Здравствуйте'));
-  assert.ok(sendMessage('advisor', ira, 'email', 'Здравствуйте').manual);
+  assert.throws(() => sendMessage('advisor', ira, 'whatsapp', 'Hello'));
+  assert.ok(sendMessage('advisor', ira, 'email', 'Hello').manual);
 });
 
 test('T-03 (decisions) Store manager reads only decisions of its own store', () => {
