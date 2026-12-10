@@ -1,0 +1,15 @@
+{
+  "id": "/app/canon/index.html",
+  "name": "ORVUM",
+  "short_name": "ORVUM",
+  "start_url": "/app/canon/index.html",
+  "scope": "/app/canon/",
+  "display": "standalone",
+  "background_color": "#0E0F10",
+  "theme_color": "#0E0F10",
+  "icons": [
+    { "src": "/app/canon/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app/canon/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app/canon/icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

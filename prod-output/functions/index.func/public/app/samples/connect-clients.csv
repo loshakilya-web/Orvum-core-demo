@@ -1,0 +1,7 @@
+"Customer no","First name","Last name",Email,Mobile,"Home store","Email opt-in","SMS opt-in","Phone opt-in","Profiling opt-in","Consent date"
+A98-C-5001,Amélie,"Durand, Jr.",amelie.durand@mail.example,"+352 621 555 101",Central,yes,no,yes,yes,2025-03-14
+A98-C-5002,Jonas,Weber,jonas.weber@mail.example,"+352 621 555 102",Harbour,no,no,no,no,2024-11-02
+A98-C-5003,Elena,Marsh,elena.marsh@mail.example,"+352 621 555 103",Central,yes,yes,yes,yes,2023-06-01
+A98-C-5004,Ines,Quinn,ines.q@mail.example,"+352 621 555 104","Old Town",,,,,
+A98-C-5005,Theo,Lambert,theo.lambert@mail.example,"+352 621 555 105",Central,maybe,no,no,no,2025-01-20
+A98-C-5006,Clara,Novak,clara.novak@mail.example,"+352 621 555 106",Harbour,yes,no,no,yes,14/03/2026

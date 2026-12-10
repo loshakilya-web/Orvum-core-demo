@@ -1,0 +1,275 @@
+/* ORVUM Platform — one shared Deep Dive shell for every module (DESIGN-CORE P-16, P-17, P-19).
+   Do not edit a copy inside a module. Change it here (branch design/core) and modules re-copy it.
+   Fonts: Manrope and JetBrains Mono, SIL Open Font License (fonts/OFL-*.txt). */
+@font-face{font-family:"Manrope";font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Manrope";font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/manrope-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/jetbrains-mono-latin-400.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/jetbrains-mono-latin-500.woff2) format("woff2")}
+
+
+/* isolation: a module's own CSS (.x, .btn, .panel, .tabs, button{…}) must not leak in. Every element inside the
+   component starts from the browser default, then only the rules below apply (all scoped by id). */
+#orvp-root :where(*),:is(#orvp-pop,#orvp-menu) :where(*),#orvp-refuse :where(*){all:revert}
+#orvp-root *,#orvp-root *::before,#orvp-root *::after,:is(#orvp-pop,#orvp-menu) *,#orvp-refuse *{box-sizing:border-box}
+#orvp-root button,#orvp-root input,:is(#orvp-pop,#orvp-menu) button{font:inherit;color:inherit;letter-spacing:inherit;text-transform:none;background:none;border:0;padding:0;margin:0;width:auto;min-width:0;max-width:none;height:auto;cursor:pointer;line-height:inherit;text-align:inherit}
+#orvp-root input{cursor:text}
+#orvp-root,:is(#orvp-pop,#orvp-menu),#orvp-refuse{all:initial;box-sizing:border-box}
+:is(#orvp-pop,#orvp-menu),#orvp-refuse{--display:"Manrope",-apple-system,"Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--text:#f4f1ec;--text2:#d2ccc4;--muted:#b3ada5;--accent:#fc5609;--ort:#ff8a52;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.17);--fs:13.5px}
+#orvp-root{--display:"Manrope",-apple-system,"Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+ --bg:#0d0c0b;--card:rgba(22,20,18,.78);--card2:rgba(30,28,26,.8);--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.17);
+ --text:#f4f1ec;--text2:#d2ccc4;--muted:#b3ada5;--accent:#fc5609;--ort:#ff8a52;--pos:#7fd3a4;--warn:#f0b45a;--neg:#ff9a86;
+ --r:20px;--r2:12px;--fs:13.5px;
+ position:fixed;inset:0;z-index:2147483000;display:grid;grid-template-columns:240px minmax(0,1fr) 340px;grid-template-rows:auto minmax(0,1fr);gap:12px;padding:12px;
+ background:radial-gradient(120% 80% at 50% 0%,rgba(252,86,9,.07),transparent 60%),var(--bg);color:var(--text);font:400 var(--fs)/1.45 var(--display);
+ -webkit-font-smoothing:antialiased;opacity:0;visibility:hidden;transition:opacity .28s ease,visibility 0s .28s}
+#orvp-root.on{opacity:1;visibility:visible;transition:opacity .28s ease}
+#orvp-root *{box-sizing:border-box}
+#orvp-root button,#orvp-root input{font:inherit;color:inherit}
+#orvp-root button{background:none;border:0;cursor:pointer;padding:0}
+#orvp-root :focus-visible{outline:2px solid var(--ort);outline-offset:2px;border-radius:10px}
+#orvp-root kbd{font:500 var(--fs)/1 var(--mono);border:1px solid var(--line2);border-radius:6px;padding:3px 6px;color:var(--muted)}
+#orvp-root a{color:var(--ort)}
+@media (prefers-reduced-motion:reduce){#orvp-root,#orvp-root.on{transition:none}}
+
+/* top bar — one row, 58 px, Back to Core always rightmost */
+#orvp-root .orvp-top,#orvp-root .orvp-rail,#orvp-root .orvp-main,#orvp-root .orvp-insp{background:var(--card);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(18px) saturate(1.2)}
+#orvp-root .orvp-top{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-width:0;height:58px;padding:0 12px 0 16px;flex-wrap:nowrap}
+#orvp-root .orvp-top>*{flex-shrink:0}
+#orvp-root .orvp-logo{display:flex;align-items:center}#orvp-root .orvp-logo img{height:18px;width:auto;display:block}
+#orvp-root .orvp-tag{display:inline-flex;align-items:center;gap:8px;font:600 var(--fs)/1 var(--display);color:var(--text);white-space:nowrap}
+#orvp-root .orvp-orb{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd2b8,#fc5609 45%,#7a2a06 100%);box-shadow:0 0 14px rgba(252,86,9,.55)}
+#orvp-root .orvp-rdy{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:999px;border:1px dashed rgba(255,255,255,.24)!important;color:var(--muted);white-space:nowrap}
+#orvp-root .orvp-rdy:hover,#orvp-root .orvp-rdy[aria-expanded="true"]{color:var(--text);border-color:rgba(255,255,255,.4)!important}
+#orvp-root .orvp-rdy .dot{width:6px;height:6px;border-radius:50%;background:var(--warn)}
+#orvp-root .orvp-rdy .l{display:none}@media (min-width:1700px){#orvp-root .orvp-rdy .l{display:inline}#orvp-root .orvp-rdy .s{display:none}}
+#orvp-root .orvp-sp{flex:1 1 auto!important;min-width:0}
+#orvp-root .orvp-pick{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px;border-radius:12px;border:1px solid var(--line)!important;background:rgba(255,255,255,.02)!important;white-space:nowrap}
+#orvp-root .orvp-pick span{color:var(--muted)}#orvp-root .orvp-pick b{font-weight:600}
+#orvp-root .orvp-seg{display:inline-flex;height:36px;border:1px solid var(--line);border-radius:12px;padding:2px}
+#orvp-root .orvp-seg button{padding:0 12px;border-radius:10px;color:var(--text2)}#orvp-root .orvp-seg button[aria-pressed="true"]{color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+#orvp-root .orvp-q{width:180px;height:36px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);padding:0 12px;outline:none}
+#orvp-root .orvp-q::placeholder{color:var(--muted)}
+#orvp-root .orvp-btn{height:36px;padding:0 12px;border-radius:12px;border:1px solid var(--line2)!important;white-space:nowrap;display:inline-flex;align-items:center;gap:8px}
+#orvp-root .orvp-btn.orvp-x{border-color:rgba(252,86,9,.6)!important}
+@media (max-width:1640px){#orvp-root .orvp-pick span{display:none}#orvp-root .orvp-q{width:140px}}
+@media (max-width:1380px){#orvp-root .orvp-logo{display:none}#orvp-root .orvp-q{width:120px}#orvp-root .orvp-top{gap:8px}}
+
+/* rail */
+#orvp-root .orvp-rail{overflow:auto;padding:10px 8px;display:flex;flex-direction:column;gap:2px}
+#orvp-root .orvp-rh{font:500 var(--fs)/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:12px 8px 8px}
+#orvp-root .orvp-rail button{display:flex;justify-content:space-between;gap:8px;text-align:left;padding:9px 10px;border-radius:12px;color:var(--text2)}
+#orvp-root .orvp-rail button small{font:400 var(--fs)/1.45 var(--display);color:var(--muted)}
+#orvp-root .orvp-rail button:hover{background:rgba(255,255,255,.05);color:var(--text)}
+#orvp-root .orvp-rail button[aria-current="true"]{background:rgba(252,86,9,.1);color:var(--text);box-shadow:inset 0 0 0 1px rgba(252,86,9,.55)}
+#orvp-root .orvp-rail button[disabled]{opacity:.6;cursor:default}
+
+/* main */
+#orvp-root .orvp-main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0;overflow:clip}
+#orvp-root .orvp-head{padding:16px 20px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:20px;align-items:flex-start}
+#orvp-root .orvp-crumbs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:8px}
+#orvp-root .orvp-crumbs button{padding:4px 10px;border-radius:999px;border:1px solid var(--line2);color:var(--text2)}
+#orvp-root .orvp-crumbs button:last-child{color:var(--text);border-color:rgba(252,86,9,.55)}
+#orvp-root .orvp-crumbs span{color:var(--muted)}
+#orvp-root .orvp-h1{font:600 22px/1.25 var(--display);margin:0}
+#orvp-root .orvp-sub{color:var(--muted);margin-top:4px}
+#orvp-root .orvp-kpis{display:flex;gap:28px;text-align:right}#orvp-root .orvp-kpis div span{display:block;color:var(--text2)}#orvp-root .orvp-kpis b{font:500 20px/1.3 var(--display)}
+#orvp-root .orvp-grid{overflow:auto;min-height:0}
+#orvp-root table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#orvp-root th{position:sticky;top:0;background:#151311;font:500 var(--fs)/1.2 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:right;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap}
+#orvp-root th:first-child,#orvp-root td:first-child{text-align:left}
+#orvp-root td{padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.05);text-align:right;white-space:nowrap}
+#orvp-root tbody tr{cursor:pointer}#orvp-root tbody tr:hover{background:rgba(255,255,255,.03)}
+#orvp-root tbody tr[aria-selected="true"]{background:linear-gradient(90deg,rgba(252,86,9,.14),rgba(252,86,9,.03));box-shadow:inset 3px 0 0 var(--accent)}
+#orvp-root td .sub{color:var(--muted);margin-left:8px}
+/* v1.2.3 — first column (name + sub) wraps instead of pushing numbers off-screen; sub on its own line below 1700 px */
+#orvp-root td:first-child{white-space:normal;min-width:14ch;max-width:34ch;overflow-wrap:anywhere}
+@media (max-width:1700px){#orvp-root td:first-child .sub{display:block;margin-left:0;margin-top:2px}#orvp-root td:first-child{max-width:26ch}}
+#orvp-root td .go{color:var(--ort);margin-left:6px}
+#orvp-root tr.tot td{font-weight:600;border-top:1px solid var(--line2)}
+#orvp-root .neg{color:var(--neg)}#orvp-root .pos{color:var(--pos)}#orvp-root .na{color:var(--muted)}
+#orvp-root .orvp-foot{padding:12px 20px;border-top:1px solid var(--line);color:var(--text2);display:flex;flex-wrap:wrap;gap:6px 22px}
+#orvp-root .orvp-foot .ok{color:var(--pos);font-weight:600}#orvp-root .orvp-foot .bad{color:var(--neg);font-weight:600}#orvp-root .orvp-foot .m{color:var(--muted)}
+
+/* chart (P-17) */
+#orvp-root .orvp-chart{padding:16px 20px;display:grid;gap:14px}
+#orvp-root .orvp-ct{font:600 15px/1.3 var(--display)}#orvp-root .orvp-cb{color:var(--muted)}
+#orvp-root .orvp-lg{display:flex;flex-wrap:wrap;gap:16px;color:var(--text2)}#orvp-root .orvp-lg span{display:inline-flex;align-items:center;gap:7px}#orvp-root .orvp-lg .hint{color:var(--muted)}
+#orvp-root .orvp-sw{width:14px;height:8px;border-radius:4px;display:inline-block;background:linear-gradient(90deg,#fc5609,#ff9a5c)}#orvp-root .orvp-sw.n{background:var(--neg)}#orvp-root .orvp-sw.p{background:none;border-top:2px dashed var(--muted);height:0;border-radius:0}
+#orvp-root .orvp-meas{display:flex;flex-wrap:wrap;gap:8px}#orvp-root .orvp-meas button{padding:7px 14px;border-radius:12px;border:1px solid var(--line)!important;color:var(--text2)}#orvp-root .orvp-meas button[aria-pressed="true"]{color:var(--text);border-color:rgba(252,86,9,.6)!important}
+#orvp-root .orvp-bars{display:grid;gap:6px;max-height:320px;overflow:auto}
+#orvp-root .orvp-bar{display:grid;grid-template-columns:minmax(120px,240px) 1fr 140px;gap:14px;align-items:center;padding:8px 10px;border-radius:15px;text-align:left}
+#orvp-root .orvp-bar:hover{background:rgba(255,255,255,.03)}#orvp-root .orvp-bar[aria-pressed="true"]{background:linear-gradient(90deg,rgba(252,86,9,.14),rgba(252,86,9,.03));box-shadow:inset 3px 0 0 var(--accent)}
+#orvp-root .orvp-bar .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#orvp-root .orvp-bar .tr{height:12px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden}
+#orvp-root .orvp-bar .tr i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#fc5609,#ff9a5c)}#orvp-root .orvp-bar .tr i.n{background:var(--neg)}
+#orvp-root .orvp-bar .vl{text-align:right;font-variant-numeric:tabular-nums}
+
+/* inspector */
+#orvp-root .orvp-insp{overflow:auto;padding:18px 18px 20px;display:flex;flex-direction:column;gap:14px}
+#orvp-root .orvp-ik{font:500 var(--fs)/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ort)}
+#orvp-root .orvp-it{font:600 17px/1.3 var(--display)}
+#orvp-root .orvp-kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-variant-numeric:tabular-nums}#orvp-root .orvp-kv dt{color:var(--text2)}#orvp-root .orvp-kv dd{margin:0;text-align:right}
+#orvp-root .orvp-tabs{display:flex;gap:6px;flex-wrap:wrap}#orvp-root .orvp-tabs button{padding:7px 12px;border-radius:12px;border:1px solid var(--line)!important;color:var(--text2)}#orvp-root .orvp-tabs button[aria-selected="true"]{color:var(--text);border-color:rgba(252,86,9,.6)!important}
+#orvp-root .orvp-src{border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:4px 12px}
+#orvp-root .orvp-src b{font-weight:600}#orvp-root .orvp-src small{grid-column:1;color:var(--text2);font-size:var(--fs)}#orvp-root .orvp-src em{grid-row:1/3;grid-column:2;align-self:center;font:500 var(--fs)/1 var(--mono);font-style:normal;color:var(--pos)}
+#orvp-root .orvp-src em.warn{color:var(--warn)}
+#orvp-root .orvp-note{color:var(--muted)}
+/* core audit 28 Nov (P-24): the note spans the whole inspector; the manager's store sits under the rail header, not in it */
+#orvp-root .orvp-insp .orvp-note{grid-column:1/-1}
+#orvp-root .orvp-rs{color:var(--muted);font:var(--fs)/1.2 var(--display);padding:0 8px 8px;white-space:nowrap}
+
+/* readiness list (P-19) and menus */
+:is(#orvp-pop,#orvp-menu){position:fixed;z-index:2147483001;display:none;padding:14px 16px;border-radius:20px;background:rgba(22,20,18,.97);border:1px solid rgba(255,255,255,.12);box-shadow:0 20px 60px rgba(0,0,0,.5);color:var(--text);font:400 var(--fs)/1.45 var(--display)}
+:is(#orvp-pop,#orvp-menu).on{display:block}
+:is(#orvp-pop,#orvp-menu) .rh{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px}:is(#orvp-pop,#orvp-menu) .rh small{display:block;color:var(--muted);margin-top:4px;font-size:13.5px;line-height:1.45}:is(#orvp-pop,#orvp-menu) small{font-size:13.5px}
+:is(#orvp-pop,#orvp-menu) ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+:is(#orvp-pop,#orvp-menu) li{display:flex;justify-content:space-between;gap:16px;border-top:1px solid rgba(255,255,255,.07);padding-top:8px}:is(#orvp-pop,#orvp-menu) li span:last-child{color:var(--muted);text-align:right}
+#orvp-menu{padding:6px;min-width:200px}#orvp-menu button{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:10px}#orvp-menu button:hover,#orvp-menu button[aria-checked="true"]{background:rgba(252,86,9,.12)}
+:is(#orvp-pop,#orvp-menu) .orvp-x{border:1px solid var(--line2)!important;border-radius:10px;width:30px;height:30px}
+
+/* refusal (advisor) */
+#orvp-refuse{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483002;padding:12px 18px;border-radius:18px;background:rgba(22,20,18,.97);border:1px solid rgba(240,180,90,.5);color:var(--text);font:400 13.5px/1.45 "Manrope",system-ui,sans-serif}
+
+/* phone and small tablets */
+@media (max-width:900px){
+ #orvp-root{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;padding:8px;gap:8px;overflow:auto;align-content:start}
+ #orvp-root .orvp-main{min-height:70vh}#orvp-root .orvp-grid{max-height:60vh}
+ #orvp-root .orvp-top{height:auto;min-height:58px;flex-wrap:wrap;padding:8px 10px;row-gap:8px}
+ #orvp-root .orvp-top .orvp-pick,#orvp-root .orvp-q{display:none}
+ #orvp-root .orvp-rail{flex-direction:row;overflow-x:auto;padding:6px}#orvp-root .orvp-rail .orvp-rh,#orvp-root .orvp-rail .orvp-rs{display:none}#orvp-root .orvp-rail button{white-space:nowrap}
+ #orvp-root .orvp-head{flex-direction:column}#orvp-root .orvp-kpis{text-align:left;flex-wrap:wrap;gap:16px}
+ #orvp-root .orvp-bar{grid-template-columns:1fr auto}#orvp-root .orvp-bar .tr{display:none}#orvp-root .orvp-lg,#orvp-root .orvp-lg .hint{display:none}#orvp-root .orvp-bars{max-height:236px;gap:0}#orvp-root .orvp-bar{border-radius:0;border-bottom:1px solid rgba(255,255,255,.07);padding:9px 6px}#orvp-root .orvp-chart{gap:10px;max-height:360px} /* O-33 · P-17 (6): on phones the chart is a list of values, ≤ 360 px */
+}
+
+/* v1.1 — hidden attribute always wins over component display rules */
+#orvp-root [hidden],:is(#orvp-pop,#orvp-menu) [hidden]{display:none!important}
+
+/* v1.1 — top bar never overflows (1000–1640 px): shrink in this order — picker labels → logo → the word "ORVUM Platform"
+   → filter field → "Export CSV" becomes "CSV". Back to Core · Esc is never hidden and stays rightmost. */
+#orvp-root .orvp-btn.csv .s{display:none}
+#orvp-root .orvp-pick b{max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}
+#orvp-root .orvp-q{flex:0 1 auto;min-width:76px}
+#orvp-root .orvp-btn.orvp-x{order:99;flex-shrink:0;width:auto;min-width:max-content}
+@media (max-width:1280px){#orvp-root .orvp-tag .w{display:none}#orvp-root .orvp-pick b{max-width:11ch}}
+@media (max-width:1180px){#orvp-root .orvp-q{width:96px}#orvp-root .orvp-btn.csv .l{display:none}#orvp-root .orvp-btn.csv .s{display:inline}#orvp-root .orvp-pick{padding:0 8px}#orvp-root .orvp-top{gap:6px;padding:0 8px 0 12px}}
+@media (max-width:1100px){#orvp-root .orvp-pick b{max-width:8ch}#orvp-root .orvp-seg button{padding:0 9px}}
+@media (max-width:1040px) and (min-width:901px){#orvp-root .orvp-q{display:none}}
+
+/* v1.1 — empty / not available yet (P-06, D30): words, never zeros */
+#orvp-root .orvp-empty{margin:28px 20px;padding:24px 26px;border:1px dashed var(--line2);border-radius:var(--r2);display:grid;gap:10px;justify-items:start;max-width:560px}
+#orvp-root .orvp-empty b{font:600 17px/1.3 var(--display);color:var(--text)}
+#orvp-root .orvp-empty p{margin:0;color:var(--text2)}
+#orvp-root .orvp-lnk{color:var(--ort);text-decoration:underline;text-underline-offset:3px}
+#orvp-root .orvp-dnote{margin-top:6px;color:var(--warn)}
+#orvp-root .orvp-rail button.un{opacity:.75}#orvp-root .orvp-rail button.un span{display:flex;flex-direction:column;gap:2px}
+#orvp-root .orvp-rail button.un em{font-style:normal;color:var(--muted)}
+#orvp-root .orvp-calc{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0;font-variant-numeric:tabular-nums}
+#orvp-root .orvp-calc dt{color:var(--text2)}#orvp-root .orvp-calc dd{margin:0;text-align:right}
+#orvp-root .orvp-calc .e{color:var(--text);font-weight:600;border-top:1px solid var(--line2);padding-top:6px}
+#orvp-root .orvp-calct{color:var(--text2)}
+
+/* v1.1 — phone: two rows — [orb · readiness · Back to Core] / [view · CSV]; content flows below */
+@media (max-width:600px){
+ #orvp-root{display:flex;flex-direction:column;overflow:auto;height:100%}
+ #orvp-root .orvp-top{flex:0 0 auto;height:auto;flex-wrap:wrap;row-gap:8px;column-gap:8px;padding:8px 10px}
+ #orvp-root .orvp-logo,#orvp-root .orvp-tag .w,#orvp-root .orvp-sp{display:none}
+ #orvp-root .orvp-rdy{margin-right:auto}
+ #orvp-root .orvp-btn.orvp-x{order:2}
+ #orvp-root .orvp-seg{order:3}#orvp-root .orvp-btn.csv{order:4}
+ #orvp-root .orvp-rail,#orvp-root .orvp-main,#orvp-root .orvp-insp{flex:0 0 auto}
+}
+
+/* v1.1 — six numeric columns fit at 1280; header KPIs wrap, never clip */
+#orvp-root .orvp-head{flex-wrap:wrap}
+#orvp-root .orvp-kpis{flex-wrap:wrap;justify-content:flex-end;gap:10px 22px;min-width:0}
+#orvp-root .orvp-kpis div{min-width:0}
+#orvp-root .orvp-foot .warnx{color:var(--warn);font-weight:600}
+@media (max-width:1440px) and (min-width:901px){
+ #orvp-root{grid-template-columns:200px minmax(0,1fr) 290px;gap:10px;padding:10px}
+ #orvp-root th,#orvp-root td{padding-left:10px;padding-right:10px}
+ #orvp-root .orvp-kpis b{font-size:18px}
+}
+@media (max-width:1100px) and (min-width:901px){
+ #orvp-root{grid-template-columns:180px minmax(0,1fr) 260px}
+}
+#orvp-root td .pa .u{display:block;font-size:var(--fs)}
+#orvp-root th{letter-spacing:.02em}
+@media (max-width:900px){#orvp-root .orvp-rail button{flex:0 0 auto;white-space:nowrap}#orvp-root .orvp-rail button.un span{flex-direction:row;gap:6px}}
+
+/* v1.2 — phone (≤600 px, P-04): rows are cards, the table is hidden; desktop unchanged */
+#orvp-root .orvp-cards{display:none}
+@media (max-width:600px){
+ #orvp-root .orvp-grid table{display:none}
+ #orvp-root .orvp-cards{display:grid;gap:8px;padding:8px}
+ #orvp-root .orvp-card{all:unset;box-sizing:border-box;display:grid;gap:6px;width:100%;padding:11px 12px;border:1px solid rgba(255,255,255,.08);border-radius:15px;background:rgba(255,255,255,.02);font:400 var(--fs)/1.35 var(--display);color:var(--text);cursor:pointer;font-variant-numeric:tabular-nums}
+ #orvp-root .orvp-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+ #orvp-root .orvp-card[aria-selected="true"]{background:rgba(252,86,9,.1);border-color:rgba(252,86,9,.45)}
+ #orvp-root .orvp-card.tot{cursor:default;border-style:dashed;font-weight:600}
+ #orvp-root .orvp-card .nm{display:block;font-weight:600;overflow-wrap:anywhere}
+ #orvp-root .orvp-card .nm .sub{display:block;font-weight:400;color:var(--muted)}
+ #orvp-root .orvp-card .nm .go{color:var(--ort);margin-left:6px}
+ #orvp-root .orvp-card .kv{display:flex;flex-wrap:wrap;gap:4px 16px}
+ #orvp-root .orvp-card .kv .l{color:var(--muted)}
+ #orvp-root .orvp-card .kv .v{white-space:nowrap}
+}
+
+/* v1.2 — long text columns wrap to 2 lines then ellipsis (full text in title); numbers keep priority (nowrap) */
+#orvp-root td.tx{white-space:normal;min-width:12ch;max-width:30ch}
+#orvp-root td.tx .tw{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#orvp-root td.tx .sub{margin-left:0;display:inline}
+#orvp-root td.tx .sub::before{content:" · ";color:var(--muted)}
+#orvp-root .orvp-grid{position:relative}
+#orvp-root .orvp-grid.ovf::after{content:"scroll →";position:sticky;float:right;right:0;bottom:0;margin-top:-34px;padding:6px 10px 6px 34px;font:500 var(--fs)/1 var(--display);color:var(--text2);background:linear-gradient(90deg,rgba(17,16,15,0),#11100f 45%);pointer-events:none}
+#orvp-root .orvp-grid.ovf.end::after{display:none}
+
+/* v1.2 — very narrow phones (≤400 px): keep the bar to two rows — chip shows the number only, tighter controls */
+@media (max-width:400px){
+ #orvp-root .orvp-top{column-gap:6px;padding:8px}
+ #orvp-root .orvp-rdy .s .t{display:none}
+ #orvp-root .orvp-seg button{padding:0 8px}
+ #orvp-root .orvp-btn{padding-left:9px;padding-right:9px}
+}
+@media (max-width:1700px){#orvp-root td.tx{max-width:22ch;min-width:10ch}}
+/* v1.2 — phone: row 1 = orb · readiness · Back to Core (rightmost); row 2 = Table/Chart · CSV */
+@media (max-width:600px){#orvp-root .orvp-top::after{content:"";order:2;flex:0 0 100%;height:0}#orvp-root .orvp-btn.orvp-x{margin-left:auto}#orvp-root .orvp-rdy{margin-right:0}}
+/* v1.2 — links inside the platform and its popovers: never browser blue (contrast ≥ 7:1 on dark cards) */
+#orvp-root a,#orvp-root a:visited,:is(#orvp-pop,#orvp-menu) a,:is(#orvp-pop,#orvp-menu) a:visited{color:#FF8A52;text-decoration:underline;text-underline-offset:2px}
+#orvp-root a:hover,:is(#orvp-pop,#orvp-menu) a:hover{color:#FFB08A}
+#orvp-root a:focus-visible,:is(#orvp-pop,#orvp-menu) a:focus-visible{outline:2px solid #FF8A52;outline-offset:2px;border-radius:3px}
+/* v1.2 — numeric headers may wrap to two lines (right-aligned) before the table scrolls */
+#orvp-root th{white-space:normal;vertical-align:bottom;line-height:1.25}
+#orvp-root th:not(:first-child){min-width:8ch;max-width:20ch;text-align:right}
+#orvp-root th{padding-top:8px;padding-bottom:8px}
+#orvp-root td.tx:first-child{max-width:26ch}
+@media (max-width:1440px) and (min-width:601px){#orvp-root td.tx:first-child{max-width:18ch}#orvp-root th:not(:first-child){min-width:10.5ch}}
+@media (max-width:1440px) and (min-width:601px){#orvp-root th{letter-spacing:0;padding-left:8px;padding-right:8px}#orvp-root td{padding-left:8px;padding-right:8px}}
+
+/* P-20 (owner 17 Nov): Apple-like continuous corners. Chrome/Edge: true superellipse; Safari/Firefox: ordinary radius. */
+@supports (corner-shape: squircle){
+  #orvp-root *,#orvp-root *::before,#orvp-root *::after,:is(#orvp-pop,#orvp-menu),:is(#orvp-pop,#orvp-menu) *{corner-shape:superellipse(1.6)}
+  #orvp-root .orvp-crumbs button{corner-shape:round}
+  #orvp-root .orvp-orb{corner-shape:round}
+  #orvp-root .orvp-rdy{corner-shape:round}
+  #orvp-root .orvp-rdy .dot{corner-shape:round}
+}
+
+/* P-24 (owner 28.11): labels never wrap. Rail: name on its own line, figure under it. Inspector: wider, source card
+   title and status on one line, detail text full width under them. Column headers never wrap. */
+@media (min-width:901px){
+ #orvp-root{grid-template-columns:248px minmax(0,1fr) 360px}
+ #orvp-root .orvp-rail button{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:1px}
+ #orvp-root .orvp-rail button>*{white-space:nowrap}
+ #orvp-root .orvp-rail button.un span{flex-direction:row;gap:6px}
+ /* core audit 28 Nov (CORE-A28-30): a grid with a nowrap title let a long title run under the status. Flex-wrap instead:
+    title and status share the first line when both fit; otherwise the status moves to its own line; the title wraps only
+    when it is wider than the whole card; the detail is always a full line under them. */
+ #orvp-root .orvp-src{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+ #orvp-root .orvp-src b{order:1;margin-right:auto;max-width:100%}
+ #orvp-root .orvp-src em{order:2;white-space:nowrap}
+ #orvp-root .orvp-src small{order:3;flex-basis:100%}
+ #orvp-root tr.tot td:first-child{white-space:nowrap}
+ #orvp-root th{white-space:nowrap;letter-spacing:.04em}
+ #orvp-root td.tx:first-child{max-width:none;white-space:nowrap}
+ #orvp-root .orvp-kv dt,#orvp-root .orvp-kv dd{white-space:nowrap}
+ #orvp-root .orvp-calc dt.nw{white-space:nowrap} /* core audit 28 Nov: «Step 1» was squeezed to 29 px by a long value */
+}
+@media (max-width:1280px) and (min-width:901px){#orvp-root{grid-template-columns:220px minmax(0,1fr) 320px}}

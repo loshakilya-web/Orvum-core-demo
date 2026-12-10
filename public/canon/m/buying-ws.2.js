@@ -1,0 +1,1 @@
+(function(){function w(t){return (t||'').trim().split(/\s+/).filter(Boolean).length}function p24(){var on=innerWidth>=1280;document.querySelectorAll('.tw td,.tw th,.tw b,.pan small,.er b,.er span span,.k4 .d,.wh p .meta').forEach(function(e){if(e.querySelector('table,div,p'))return;e.style.whiteSpace=on&&w(e.textContent)<=8?'nowrap':''})}p24();addEventListener('resize',p24)})()

@@ -1,0 +1,265 @@
+{
+ "about": "ORVUM canon demo manifest: hub and module copies, source commit, source sha256 and sha256 of every deployed file. Check: canon-build.py check <dir>.",
+ "modules": [
+  {
+   "module": "hub",
+   "branch": "design/core",
+   "sha": "c310e4ad98d244efa21c360fe34dfdf2e2c4f3af",
+   "path": "docs/design/core/mockups/canon-variants-v1/b2.html",
+   "source_sha256": "9ee2145b6527570c49d7b72ac4ffa84a264bff48ecc476e8eb75598d307f5af9",
+   "files": {
+    "index.1.js": "be0aa679e71b21485566cf3b61cbf718f9140ef77704ddb9a584206082728db7",
+    "index.2.js": "feee0e9db8eeb7d0d049ebd8469bc3130a031553911d5d01256c4370028d9b33",
+    "index.html": "92c7dcf061d98fe981ad00ba53b888c562ee31e85b07242cc8ef3a86f7396fc1"
+   }
+  },
+  {
+   "module": "journey",
+   "branch": "design/core",
+   "sha": "c310e4ad98d244efa21c360fe34dfdf2e2c4f3af",
+   "path": "docs/design/core/mockups/journey/index.html",
+   "source_sha256": "824aaf0dc2af4a443f384060d631fbbc004c29beee3faa24889aa71a5016db1d",
+   "files": {
+    "journey/index.1.js": "eaa5c6aa4572f1a9e5a6db0947c2512ffc37e37d11c461cfb7ff571dab11e317",
+    "journey/index.html": "be614b551794fd2a60326a6120fc1da212ed52a3b93012d9c71d5a40b06e136e"
+   }
+  },
+  {
+   "module": "orbit",
+   "branch": "design/control-room",
+   "sha": "add8e5dd6d5b0e5f36061a11b40080a0f97efe9a",
+   "path": "docs/design/core/mockups/control-room/index.html",
+   "source_sha256": "e0a9214b4686b6ebf6c7835902007ecff9a08ee8e57bc7a1393e9e4500d32d15",
+   "files": {
+    "orbit/assets/atlas-answer-en-daniel.mp3": "2415d3fe1427346b766b8e8e74fc8950512d054a7fffe83196234db500578ae3",
+    "orbit/assets/atlas-answer-en-lily.mp3": "a1f437c8fa4ce51047b94561d6d2d460986d0671dbc0c4a7f4c344f16f8e69e7",
+    "orbit/assets/atlas-answer-ru-daniel.mp3": "27883e2abedff637f0e47654b7982b36fdaf2b9dd1dcf49f068688e9f23d5c9f",
+    "orbit/assets/atlas-answer-ru-lily.mp3": "ed3cb55e7a00698a54b0a0737503b00b6d10ad334bd9239622febc00ad718ab9",
+    "orbit/assets/atlas-briefing-en-daniel.mp3": "6df6a4cc39885eae3823a6714d263e76f8212dc35e7eb56e864462a47408a0ba",
+    "orbit/assets/atlas-briefing-en-lily.mp3": "8a67b0c2da2345d585d0d4a57f98592d090e495027c6a80f98a2f7afdf98bf2f",
+    "orbit/assets/ba-hub-after.webp": "e559e8119ae3aa269fc629b50eeacde54e06190a5cb4ad07b4d7904aaff22fa4",
+    "orbit/assets/ba-hub-before.webp": "d129bbdaa69dfc222650b5e722e54cba692268a32c2fc9332a10c09f0c41c984",
+    "orbit/assets/ba-log-lines.webp": "8454e44fabfbba35d8cb3e439fe86a8caee29baa997788684a44949872120ed3",
+    "orbit/assets/bg-plate.webp": "04f803a43e2f82480e3c98ea8892b5604e682e9f406dfe3d0135b2350696ccea",
+    "orbit/assets/orbit-earth2-loop.mp4": "b97ca3871d528d68b1e447f40ada20010b96a00fd34c51dc08cc22ca3d210ae9",
+    "orbit/assets/orbit-earth2-poster.jpg": "075ed9cbbcdc652a803b8c1ec2a8fd853d5db1653f25eb4d720ef9fa74887270",
+    "orbit/assets/pres-hub.webp": "a46b53f3edeac87b380bf159806c64ab8b2f9d61f9ce10e98583a77f908c13a6",
+    "orbit/assets/pres-log.webp": "c1294b17f03d44d41f240b9120311f8d230484319cde074d4b134c690a2fae14",
+    "orbit/assets/pres-pos.webp": "b143ad321bf307f5a61fde03ca2cd54668f6ff09e383ada93fa1e0c9efab4929",
+    "orbit/assets/pres-stock.webp": "7b625680417720acf0644607ef671dbad448867ee151bab77b15d4946acbba24",
+    "orbit/assets/snap-buy.webp": "07b7844cc05baa16347a2627240f3d526365542c2b2640e52dc3027e2fcb7810",
+    "orbit/assets/snap-buyws.webp": "ea231dc68e13b127d1ef36aaf46b996718022d81165161121f4a1814f3296663",
+    "orbit/assets/snap-cus.webp": "705e6aa015cc4d0db94251d78299ad06d8a06b3195e2b802109bf289c649bcf7",
+    "orbit/assets/snap-fin.webp": "1966f7cf6bcb0329e29af0c9588a8153eb22f3c7f381f16a1ae34c53504936ad",
+    "orbit/assets/snap-journey.webp": "e57138a3d57b46abe013c8aae3e0a353395e60c6a691364252455a39a635dc0d",
+    "orbit/assets/snap-own.webp": "185011f738dae2c3bff2c1edb30da896e16ebf2a96a895c7fa2b2347d8f5ac24",
+    "orbit/assets/snap-set.webp": "1706621ec22b4ff91238153a88d0ea79f753db44e211a23ca76846d8b5341650",
+    "orbit/assets/snap-sto.webp": "ceaacf6ef46627f520957fdf8c49e4488de6483d8ccf6dbe16aa9aa7692990a4",
+    "orbit/assets/snap-voi.webp": "642f56596f8851cbb42acda000b164c4cc89be3a61bfdaabdaa91fb58e3da5ff",
+    "orbit/assets/snap-voisales.webp": "877f7372073163b83e48a0c74137871c39b03e86ebfc6f124b170f6a2732b07d",
+    "orbit/assets/win-arch.webp": "65555592e170faa1624aad3396967d1f3962c1db07c0c778d403b1254652a6d8",
+    "orbit/assets/win-buy.webp": "5c3674e95aa2b3ffd0d33b19f229c42fa3d349336837ddddda0784241fd61423",
+    "orbit/assets/win-c1.webp": "739497e857a4fe9354d777041b536ceecfb926036f860b056d2fac44231eb28f",
+    "orbit/assets/win-c2.webp": "d39519796e6459290474fbcb03a1df6a67ea4d47eefab2b92e53b3e72052df20",
+    "orbit/assets/win-cus.webp": "713b89da27a22d9ec4a4e53955ff0df075ceb1b0543f5982836d673195f8ba5e",
+    "orbit/assets/win-dc.webp": "17bd0dded843c5ceb00018738b17e598eb5f2d58a7cca8b08ab4735a7d1e17b2",
+    "orbit/assets/win-fin.webp": "229c8b084ca54ea7c5ed4b6ca129410b8db25ab890a1ce7362ebf88f14b719be",
+    "orbit/assets/win-log.webp": "c7fe70a1b7766b148e0c35bb5061936e3e4073d49d339b0fb48f681defedb108",
+    "orbit/assets/win-lw.webp": "1ca1d81bcf67926e35dbee60e58cdefb396a6bf6238ea9f187c2e7dc785f71d9",
+    "orbit/assets/win-orbit.webp": "c26f76da745514df4229436f46fca9b73950456af228b651fa84462dd269b6eb",
+    "orbit/assets/win-own.webp": "b9b2918312090670a29369e955900cc71f409c7041bfe58226cff943b4fb827b",
+    "orbit/assets/win-pos.webp": "312c88b84f52d189981a63cc25e2bd2a6b8cb1818474f41f123a289234150ffe",
+    "orbit/assets/win-rv.webp": "9e99c95cef61ff3ed39424144c6da07ddcd17f3fb9bcb53c4102ef57b54296fd",
+    "orbit/assets/win-set.webp": "eeb4a581e7fb2822ceb3912b96cc028614b6ede99449359522eaa895ba5fa2d8",
+    "orbit/assets/win-sto.webp": "666e6679aa2a930ec8b16e5c285a7eb514060575d9733cedb074c9c1e8f5a6c8",
+    "orbit/assets/win-stock.webp": "40975d30147bb00f35f55b3e8cc01430ca2afe529dd642b580385b8c1217c099",
+    "orbit/assets/win-voi.webp": "8e166488886ce924ad748a43c51faa2b822476f5dc79bea72dddd52b03006c6c",
+    "orbit/index.1.js": "6e5287ccbc0515e16b0b8a5f7dc4bda14c1d6da884bd80ed3046418017068847",
+    "orbit/index.html": "465b2bcb5ec7ffe1e58c5165a2115614b20845fc9e6d4631078a12d4cb692680"
+   }
+  },
+  {
+   "module": "pos",
+   "branch": "design/pos",
+   "sha": "ce98545acd38f046ba7867682d9f5acedf15c558",
+   "path": "docs/design/modules/pos/cinema-pos-v1/index.html",
+   "source_sha256": "8afffa4e6f7134231499db6e4d7dcd2b2503aa55cbb87fb2cf17e64f1f6918b6",
+   "files": {
+    "m/pos.1.js": "1ed2801c8dbca729e0a5ac42c4fe69631456bd8a6361b36dc221a7294305614e",
+    "m/pos.html": "0650153a3e78d3e9bdf5823ebc435e132935af9db590cdcd962473ba434b7530",
+    "m/pos.platform.css": "e016041834277d6bc98ef2336171a58596be568c5ef3f5fc86cb4aaa31c58679",
+    "m/pos.platform.js": "383f7b6166f2b266da0be0e10be52787c9e452a4d9ded66ed1a800f89fd6a8d9"
+   }
+  },
+  {
+   "module": "customers",
+   "branch": "design/customers",
+   "sha": "f1659060a0ecc99e55d01c5ae97d2699ab2ee08d",
+   "path": "docs/design/modules/customers/cinema/index.html",
+   "source_sha256": "8822308028eb5cd8bc716332e065e240ea3b62aafe23d0f35d14a51835948381",
+   "files": {
+    "m/customers.1.js": "9148d354dffb3a72343a9e319c8736fc6138a9fe6d5561a7978f098af8b119c7",
+    "m/customers.html": "2846558a13d5c30b50071a87031ff5d0d3c2ccae5bff67adb77c939a1f7f2eaa",
+    "m/customers.platform.css": "e016041834277d6bc98ef2336171a58596be568c5ef3f5fc86cb4aaa31c58679",
+    "m/customers.platform.js": "383f7b6166f2b266da0be0e10be52787c9e452a4d9ded66ed1a800f89fd6a8d9"
+   }
+  },
+  {
+   "module": "buying",
+   "branch": "design/buying",
+   "sha": "25aec4adb86fae17162088e4c96d3e16938906cb",
+   "path": "docs/design/modules/buying/order-capture-cinema/index.html",
+   "source_sha256": "f45b14387840b03694f5991c8d492b5398d9e15cdbbb06613f285e3e7e92a530",
+   "files": {
+    "m/buying.1.js": "d192ebaeed0186c411017a7ee080eab31e36538651e87eaa3efffef0c776ea53",
+    "m/buying.2.js": "bd722ad70e83bb77cb494620a6981b0a8922b8e237d2b4fccfb4fbb800f65030",
+    "m/buying.html": "f7b488f1cfcbc51cae67efa70b36d5d610f01e1fb987dae543c8494696401252",
+    "m/buying.platform.css": "e016041834277d6bc98ef2336171a58596be568c5ef3f5fc86cb4aaa31c58679",
+    "m/buying.platform.js": "383f7b6166f2b266da0be0e10be52787c9e452a4d9ded66ed1a800f89fd6a8d9"
+   }
+  },
+  {
+   "module": "buying-ws",
+   "branch": "design/buying",
+   "sha": "25aec4adb86fae17162088e4c96d3e16938906cb",
+   "path": "docs/design/modules/buying/buying-workspaces-cinema/index.html",
+   "source_sha256": "580a0ebf2abdf56b4d874b9f3392e60795a35462df26d241bee8285882784a84",
+   "files": {
+    "m/buying-ws.1.js": "7128404f3804b2af516f21a702bbff882d84831b119c1f62a4e5f2ebb1f79025",
+    "m/buying-ws.2.js": "bd722ad70e83bb77cb494620a6981b0a8922b8e237d2b4fccfb4fbb800f65030",
+    "m/buying-ws.html": "fa63ea2d86d3c56519d349995926b94a8d5d0ae21423398737575161adba1705",
+    "m/buying-ws.platform.css": "e016041834277d6bc98ef2336171a58596be568c5ef3f5fc86cb4aaa31c58679",
+    "m/buying-ws.platform.js": "383f7b6166f2b266da0be0e10be52787c9e452a4d9ded66ed1a800f89fd6a8d9"
+   }
+  },
+  {
+   "module": "finance",
+   "branch": "design/finance",
+   "sha": "46337c7db4127bbe623f4e4d142c999dce99060e",
+   "path": "docs/design/modules/finance/finance-cinema-dark/index.html",
+   "source_sha256": "0ac581e79096bc2d1ff926bbb6bc3f69f597da0cc2de2cbc5d1db561e666a33b",
+   "files": {
+    "m/finance.1.js": "12a2381748e417a1ddffa6baf4f240170668026f7aa673da82d79f286321eb45",
+    "m/finance.html": "70c7da0a628d86c10c507480829242280dbe454e97166fb983899318a989f102",
+    "m/finance.platform.css": "e016041834277d6bc98ef2336171a58596be568c5ef3f5fc86cb4aaa31c58679",
+    "m/finance.platform.js": "383f7b6166f2b266da0be0e10be52787c9e452a4d9ded66ed1a800f89fd6a8d9"
+   }
+  },
+  {
+   "module": "team",
+   "branch": "design/stores-team",
+   "sha": "852119215ed34b39399f27e44bb0d7de60f5c5b0",
+   "path": "docs/design/modules/stores-team/cinema-v1/index.html",
+   "source_sha256": "8736c65f0ac5c658d25c06fafdc3377bd62840f6de231d4f9b983839655095c2",
+   "files": {
+    "m/team.1.js": "f9c1210bcd76da8711a068efaf10f9e927d46eea7be1d1959d61932903d0a136",
+    "m/team.html": "f2a5a3a707b8634dbda77021f8caeba588b21894fe5b856810352e9d2cc84115",
+    "m/team.platform.css": "e016041834277d6bc98ef2336171a58596be568c5ef3f5fc86cb4aaa31c58679",
+    "m/team.platform.js": "383f7b6166f2b266da0be0e10be52787c9e452a4d9ded66ed1a800f89fd6a8d9"
+   }
+  },
+  {
+   "module": "settings",
+   "branch": "design/settings-access",
+   "sha": "e3c5b62e861a7c5bce966b1841200abf544bdab8",
+   "path": "docs/design/modules/settings-access/settings-cinema/index.html",
+   "source_sha256": "9e85e0c1d7d0a55dbfd5a5fc05904d5d88f02a9097d0b83ceb184349b3c63e74",
+   "files": {
+    "m/settings.1.js": "7c9c3c369bcfa7c4c2f85c6f4a27687b7e3b1d5149860c96c6fcafcadd7cecc6",
+    "m/settings.html": "101f0a46e7b0e72dd921d04a3c496f165a0d218c69d282adbe139a5fa5730a99",
+    "m/settings.platform.css": "e016041834277d6bc98ef2336171a58596be568c5ef3f5fc86cb4aaa31c58679",
+    "m/settings.platform.js": "383f7b6166f2b266da0be0e10be52787c9e452a4d9ded66ed1a800f89fd6a8d9"
+   }
+  },
+  {
+   "module": "voice",
+   "branch": "design/voice",
+   "sha": "2842de66510ed4653cfa8c7cbc1d4f476eefb462",
+   "path": "docs/design/modules/voice/step2-4-conversation/index.html",
+   "source_sha256": "b0539eb258e4c4cd2e8ac210281f162f692a371b778f1945d41879382eec8b3a",
+   "files": {
+    "m/voice.1.js": "9ee062b9d1f0a940865e97c4fe513ba8ef6592a937ba6526d7066e1f6efa948a",
+    "m/voice.2.js": "ae31ac92b0aadc41efa1007420d057e277161550ff4e414c6e3bb41024495a07",
+    "m/voice.html": "dd05a2b9093da7bff9f94019e0a178fef3d9951ab5dc02b83d8845673a791278",
+    "m/voice.platform.css": "e016041834277d6bc98ef2336171a58596be568c5ef3f5fc86cb4aaa31c58679",
+    "m/voice.platform.js": "383f7b6166f2b266da0be0e10be52787c9e452a4d9ded66ed1a800f89fd6a8d9"
+   }
+  },
+  {
+   "module": "voice-sales",
+   "branch": "design/voice",
+   "sha": "2842de66510ed4653cfa8c7cbc1d4f476eefb462",
+   "path": "docs/design/modules/voice/ask-sales-edition/index.html",
+   "source_sha256": "86c1c86ea9e0d549255ab07097be91709062209ece983e2fa125a14c94e507e3",
+   "files": {
+    "m/voice-sales.1.js": "c378ebc4c5fbe2d7132ff7f85782a8a6ffe15f187987b03d5a7fb0ee0c05e4e2",
+    "m/voice-sales.2.js": "6aa5d48a5e1d9a4598ddc635d0a3d5ecd797f441a00cd545f2565cbc77e5d86a",
+    "m/voice-sales.html": "c033c30166d2ad0811b24ad4b38fd2bb8bbfdd229cc008806c0cf46c636b6e89",
+    "m/voice-sales.platform.css": "e016041834277d6bc98ef2336171a58596be568c5ef3f5fc86cb4aaa31c58679",
+    "m/voice-sales.platform.js": "383f7b6166f2b266da0be0e10be52787c9e452a4d9ded66ed1a800f89fd6a8d9"
+   }
+  },
+  {
+   "module": "intelligence",
+   "branch": "design/owner-intelligence",
+   "sha": "0df179abc9c8c886073646d9ea7c0363c55d0f2c",
+   "path": "docs/design/modules/owner-intelligence/cinema-owner-intelligence/index.html",
+   "source_sha256": "5d1400f77eb6266d225729bf08084813ac02d277b6bb18baf284e9d67f488653",
+   "files": {
+    "m/intelligence.1.js": "43bab48a99ca73ac41f0f740a074cb370dea3458a3c47643a9da747ef60d019e",
+    "m/intelligence.html": "99f1a051b2dab906c7d4763da64415c7bb36cde011efc2d742025bf0fedbe38b",
+    "m/intelligence.platform.css": "e016041834277d6bc98ef2336171a58596be568c5ef3f5fc86cb4aaa31c58679",
+    "m/intelligence.platform.js": "383f7b6166f2b266da0be0e10be52787c9e452a4d9ded66ed1a800f89fd6a8d9"
+   }
+  },
+  {
+   "module": "logistics",
+   "branch": "design/logistics",
+   "sha": "f2986dc6ef34df9b5252124e3ccd5ae185b76ae5",
+   "path": "docs/design/modules/logistics/logistics-cinema/index.html",
+   "source_sha256": "e1d4c747c1ce1a2252a73653db9b172ed824da4a795b1ad62ada7bc66ce1634c",
+   "files": {
+    "m/logistics.1.js": "192a0bc5a69725741610101e9e0238e3f052e6b44335dcb6c75ce7749e656362",
+    "m/logistics.html": "5876bcf4bc5d616fdd4f56f9f58d0c4c6de6cd08e922e7584e3cc421231479b0",
+    "m/logistics.platform.css": "e016041834277d6bc98ef2336171a58596be568c5ef3f5fc86cb4aaa31c58679",
+    "m/logistics.platform.js": "383f7b6166f2b266da0be0e10be52787c9e452a4d9ded66ed1a800f89fd6a8d9"
+   }
+  }
+ ],
+ "static": {
+  "demo.js": "ebd93be5c63fbe52e2122dcbc9e3f30613eae34670a3f1d7988af9af3b35a9d4",
+  "m/logo/orvum-lockup-horizontal-dark.svg": "ea8bd9c2e45add55fc8063f16f34a5f4efac6aceb7397b97eb015f6610f75f91",
+  "m/assets/cardigan-ecru.jpg": "3ba5db2c4b1e4731104c9ff8e31ba3b08c7b62c6db9e1161f46e859646fc8d5e",
+  "m/assets/coat-navy.jpg": "355b5cfdfdf93a055f81e6a5c6b9155917edb2518a39149d20f1c01419342985",
+  "m/assets/knit-oat.jpg": "c21538f778c30da3075f1b6cc603f0af5697f6eafdbf73c7942926edb1b8b0b4",
+  "m/assets/scarf-sable.jpg": "a55151efdb79c0ef4cf08c9f0992902718d80013c436c832e47366138dd1e3bf",
+  "m/assets/cardholder-black.jpg": "5b5a01b1487beb3c018b9bc693a8b1a43d2f2d45b49c799cc9255f5f12cfab1d",
+  "m/assets/dress-shirt.jpg": "dceb72e582c21424e0b5cb602f397f2e5eaaaa112e5b6029a55bd7546c5f57ea",
+  "m/assets/loafer-black.jpg": "d8fcdcec695fc8aa68579dcd91060831130f575b088ee8fcf0cd54bf2769e2ed",
+  "m/assets/trench-stone.jpg": "f129e31e244b6f2aa461c392c57cbdcf63135ac31882a0b7b0c8ad7ee34f862a",
+  "m/assets/bag-black.jpg": "cf57e4605f07f5469cb09dbb6e15a6b6abed87337ef1be17d6eeb2533dceeb7a",
+  "m/assets/hoodie-black.jpg": "08dfee0aff79b56c465e4a0fa9e691c81cdfe793588a076d4946be8b64694b64",
+  "m/assets/dress-knit.jpg": "c4e41251bf362fe655fdb0b33ddb834c6bac8895eeb23e2d0da8199097777179",
+  "m/assets/dress-silk.jpg": "285a14b7c736046d2283111f093b69ed8d164ff2da9c5aeb453ca3fecf4b60d1",
+  "m/assets/polo-navy.jpg": "836b96892a7afcad203cdb65f6e297d62f402043f59fa2b9e1d0d12e1ffbc767",
+  "m/assets/parka-black.jpg": "c9ec133c80f47d8dff96ebf6283e822824785fb533457502be5a974eb1214441",
+  "m/assets/beanie-grey.jpg": "0d6bcba5329736391fac9ec74a9d1a053a7488e7452e5e0bf4369d27e849435f",
+  "m/assets/jeans-indigo.jpg": "23be99ab1cfe4dbd596f109768919c7590a87a9f613d08ae1718eae0cc53c67b",
+  "m/assets/sneaker-black.jpg": "eb2c0c457e263ffddf454f9f92b6b2eab4250c91d72df98e02ee454a8de099ba",
+  "m/assets/tee-white.jpg": "5e243af49b63b592f2384a31e8c75a0d09a211c635fc69ad91a9bacf3a3b2828",
+  "m/assets/bag-tan.jpg": "54c667576ca1915c91b9cb1d4c3131404a8270275f331e29695ada02ae017003",
+  "m/assets/belt-black.jpg": "3d429e4eb1eb2afffb99b02c23bea55b025fa5621a1308bc9ca8785231cf76f6",
+  "m/assets/boot-ankle.jpg": "aca16a40b833921caaf037850cec11333ddb7540bc7ed6e5e4b540ffc668c865",
+  "m/assets/sneaker-white.jpg": "c7cd5a2e0d2116ef80b96a648d32d772d69b3dc49d9ea94490ce283795b482a8",
+  "m/fonts/OFL-manrope.txt": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b",
+  "m/fonts/jetbrains-mono-latin-400.woff2": "7c53386f55c866c1b4c9309c4bcf74eda10896aab3a1780b0af5cc4976e27a27",
+  "m/fonts/jetbrains-mono-latin-500.woff2": "4765dee1c0be507cde85c3de952bb24707b798f0e4002c360b9434d66c8bbc3c",
+  "m/fonts/OFL-jetbrainsmono.txt": "bb1c26eb6fe1839e3759548777c8a35b9495ce4878a4b833b1b63d43ff313a4b",
+  "m/fonts/manrope-latin.woff2": "8c2def024c1bf31aacf3624ae3c4d701269b4ec3dc765c04830839f0d36b2d9e",
+  "m/fonts/manrope-latin-ext.woff2": "2f7335119075b2079f1d882530bbc18728461612bf90743203d73a74a48f4d9b",
+  "vendor/globe.js": "e5402498f57112287382c58efc5341f73b2febeeddf1b15208d1a107707b82f8",
+  "vendor/three-LICENSE.txt": "7dddf7c5b8fd10ee654db8857d75d104b5557889aa5a91fc4ca545ea7c07062f",
+  "vendor/land.js": "c02d25b6a5ecb39fad1f46781bc72526b9857f6ec701bb4eb96cdb7c0ea50177",
+  "vendor/three.min.js": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2"
+ }
+}

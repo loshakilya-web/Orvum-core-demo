@@ -1,0 +1,5 @@
+{
+  "buildCommand": "node build-prod.mjs",
+  "installCommand": "echo no-install",
+  "framework": null
+}

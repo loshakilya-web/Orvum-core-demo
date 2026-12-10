@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stores and Team Cinema</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="/shared/fonts.css">
+<link rel="stylesheet" href="team.platform.css">
+<style>
+/* Layout: dark review page; inside it a Cinema workspace panel (full width or 390) with header, Overview/Details/Deep Dive switch and a sliding proof drawer. Dark only (K-03). */
+[hidden]{display:none!important}
+:root{--display:"Manrope",-apple-system,"Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--ease:cubic-bezier(.2,.7,.2,1);
+--bg:#0d0c0b;--surf:rgba(20,19,18,.66);--surf2:rgba(30,28,26,.74);--solid:#141312;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.17);
+--text:#f4f1ec;--text2:#d2ccc4;--muted:#b3ada5;--accent:#fc5609;--acc2:#ff8a52;--pos:#7fd3a4;--warn:#f0b45a;--danger:#ff9a86;--info:#9cc0f2;
+--hero:linear-gradient(135deg,rgba(252,86,9,.22),rgba(252,86,9,.04) 60%);--ember:linear-gradient(90deg,#fc5609,#ff9a5c);--blur:blur(18px) saturate(1.2);color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--display);font-size:15px;line-height:1.45;margin:0;padding-block:16px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{margin:0;text-wrap:balance}
+.wrap{max-width:1480px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.mono{font-family:var(--mono);font-size:12.5px;letter-spacing:.12em;text-transform:uppercase}
+.small{font-size:12.5px;color:var(--muted)}
+/* review chrome */
+.top1 h1{font-size:24px;font-weight:600;letter-spacing:-.015em;margin-top:4px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;border:1px solid var(--line);border-radius:18px;padding:12px 16px;background:var(--solid)}
+.ctl .lbl{font-size:12.5px;color:var(--muted);margin-right:8px}
+.sg{display:inline-flex;border:1px solid var(--line2);border-radius:15px;overflow:hidden}
+.sg button{white-space:nowrap;padding:0 14px;height:40px;font-size:13.5px;font-weight:600;color:var(--text2);border-right:1px solid var(--line)}
+.sg button:last-child{border-right:0}
+.sg button[aria-pressed="true"]{color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.mt{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.mt button{padding:10px 14px;font-size:14px;font-weight:600;color:var(--text2);border-bottom:3px solid transparent}
+.mt button[aria-selected="true"]{color:var(--text);border-color:var(--accent)}
+.stagew{overflow:auto;border:1px dashed var(--line2);border-radius:18px;padding:12px;background:#0a0908}
+.stagei{transform-origin:0 0}
+.notice{border:1px solid var(--line);border-radius:18px;padding:12px 16px;font-size:14px;background:var(--solid)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:18px;background:var(--solid);padding:6px 8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{font-family:var(--mono);font-size:13.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line2)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.v{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:600;border:1px solid var(--line2);white-space:nowrap}
+.v.pass{color:var(--pos)}.v.fix{color:var(--danger)}.v.nv{color:var(--warn)}.v.pc{color:var(--info)}
+.card2{border:1px solid var(--line);border-radius:18px;padding:16px;background:var(--solid);display:flex;flex-direction:column;gap:8px}
+.card2 ul{margin:0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.stk{display:flex;flex-direction:column;gap:16px}
+/* ===== frame / workspace ===== */
+.frame{position:relative;background:var(--bg);overflow:hidden;border:1px solid var(--line);height:var(--fh,900px)}
+.frame.vp-d{width:100%;--fh:max(720px,calc(100vh - 150px))}.frame.now{height:auto}.frame.vp-p{width:390px;height:auto;min-height:844px}
+.tb{display:flex;align-items:center;gap:12px;padding:0 24px;height:72px}
+.tb img{height:30px}
+.sel{border:1px solid var(--line2);border-radius:15px;padding:9px 14px;font-size:13.5px;color:var(--muted);white-space:nowrap;background:var(--solid)}
+.sel b{color:var(--text);margin-left:6px;font-weight:600}
+.prev{border:1px dashed var(--accent);border-radius:15px;padding:9px 14px;font-size:13.5px;white-space:nowrap}
+.prev .mono{color:var(--acc2);margin-right:8px}
+.ib{width:44px;height:44px;border:1px solid var(--line2);border-radius:15px;display:grid;place-items:center;color:var(--text2)}
+.av{width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-weight:600;font-size:13.5px;background:var(--solid)}
+.vslot{width:44px;min-width:44px;flex:none;height:44px;border:1px dashed var(--muted);border-radius:15px;display:grid;place-items:center;font-size:12.5px;color:var(--muted)}
+.vp-p .tb{height:64px;padding:0 16px;gap:8px}.vp-p .tb img{height:24px}
+.vp-p .only-d,.vp-d .only-p{display:none!important}
+.stage{padding:0 24px 24px;height:calc(var(--fh,900px) - 72px)}
+.vp-p .stage{padding:0 12px 16px;height:auto}
+.ws{height:100%;display:grid;grid-template-rows:auto 1fr;position:relative;overflow:hidden;border-radius:22px;border:1px solid var(--line2);background:var(--surf);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.vp-d .ws{max-width:none}
+.vp-p .ws{border-radius:23px}
+.wh{display:grid;grid-template-columns:1fr auto;gap:14px 20px;padding:20px 24px 16px;border-bottom:1px solid var(--line);background:var(--hero)}
+.vp-p .wh{grid-template-columns:1fr;padding:16px}
+.wh .k{color:var(--acc2);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ill{font-family:var(--mono);font-size:12.5px;letter-spacing:0;text-transform:none;border:1px dashed var(--line2);border-radius:99px;padding:2px 10px;color:var(--muted)}
+.wh h2{margin:6px 0 4px;font-size:26px;font-weight:600;letter-spacing:-.015em}
+.vp-p .wh h2{font-size:22px}
+.wh p{margin:0;color:var(--text2);font-size:15px;max-width:78ch}
+.wh p b{color:var(--text)}
+.lv{display:inline-flex;border:1px solid var(--line2);border-radius:15px;overflow:hidden;background:var(--solid);align-self:start}
+.lv button{padding:8px 14px;display:grid;text-align:left;border-right:1px solid var(--line)}
+.lv button:last-child{border-right:0}
+.lv b{font-size:13px;font-weight:600;color:var(--text2)}.lv small{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.lv button[aria-pressed="true"]{box-shadow:inset 0 -2px 0 var(--accent)}
+.lv button[aria-pressed="true"] b{color:var(--text)}
+.vp-p .lv{width:100%}.vp-p .lv button{flex:1;padding:8px 8px}
+.wb{overflow:auto;padding:18px 24px 24px;display:grid;gap:16px;align-content:start;position:relative}
+.vp-p .wb{padding:14px 14px 20px;overflow:visible}
+.view{display:grid;gap:16px;animation:inn 200ms var(--ease)}
+@keyframes inn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fo{from{opacity:0}to{opacity:1}}
+.kg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.vp-p .kg{grid-template-columns:1fr 1fr;gap:10px}
+.k4{border-radius:18px;padding:16px 18px;background:var(--surf2);border:1px solid var(--line);display:grid;gap:4px;text-align:left;position:relative;overflow:hidden;align-content:start;min-width:0;transition:border-color 120ms}
+.k4:hover{border-color:var(--line2)}
+.k4::before{content:"";position:absolute;left:0;top:0;right:0;height:2px;background:var(--ember);opacity:0}
+.k4.alert::before{opacity:1}
+.k4 .l{font-size:13px;color:var(--text2);display:flex;justify-content:space-between;gap:8px}
+.k4 .l i{font-style:normal;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.k4 .n{font-size:32px;line-height:1.05;font-weight:600;letter-spacing:-.025em}
+.vp-p .k4{padding:14px}.vp-p .k4 .n{font-size:24px}
+.k4 .d{font-size:13px;color:var(--text2)}.k4 .f{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:2px}
+.neg{color:var(--danger)}.pos{color:var(--pos)}.warn{color:var(--warn)}.info{color:var(--info)}
+.next{border-radius:20px;padding:18px 20px;display:grid;grid-template-columns:auto 1fr auto;gap:10px 20px;align-items:center;border:1.5px solid var(--accent);background:var(--hero)}
+.vp-p .next{grid-template-columns:1fr}
+.next .ph{width:76px;height:96px;object-fit:cover;border-radius:15px;border:1px solid var(--line2)}
+.next .e{color:var(--acc2)}
+.next b{display:block;font-size:19px;font-weight:600;letter-spacing:-.01em;margin-top:4px}
+.next p{margin:4px 0 0;color:var(--text2);font-size:14px}
+.frame:not(.vp-p) #hoT td:nth-child(-n+2),.frame:not(.vp-p) #hoT td:nth-child(4){white-space:nowrap}
+.mv{margin:0;padding-left:20px;font-size:13.5px;line-height:1.5;color:var(--muted)}.mv li{margin:0 0 6px}.mv b{color:var(--text,#EDE9E4);font-weight:600}
+.next .who{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
+.next .ba{display:flex;gap:10px;flex-wrap:wrap}
+.vp-p .next .ba .btn{width:100%;justify-content:center}
+.btn{height:46px;padding:0 18px;border-radius:15px;border:1px solid var(--line2);font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#000;font-weight:700}
+.btn[disabled]{color:var(--muted);cursor:not-allowed}
+.lnk{color:var(--acc2);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sh h3{font-size:17px;font-weight:600}
+.er{display:grid;grid-template-columns:10px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:15px;border:1px solid var(--line);background:var(--surf2);text-align:left;width:100%}
+.er i{width:8px;height:8px;border-radius:50%}
+.er i.d{background:var(--danger)}.er i.w{background:var(--warn)}.er i.n{background:var(--info)}.er i.g{background:var(--pos)}
+.er b{display:block;font-size:14px;font-weight:600}.er span{display:block;font-size:13px;color:var(--text2)}
+.er em{font-style:normal;font-size:12.5px;color:var(--acc2);white-space:nowrap}
+.er:hover{border-color:var(--line2)}
+.lst{display:grid;gap:8px}
+.pan{border-radius:18px;background:var(--surf2);border:1px solid var(--line);padding:16px 18px;display:grid;gap:10px;min-width:0}
+.pan h3{font-size:17px;font-weight:600}
+.sc{overflow-x:auto}
+tr[data-dd]{cursor:pointer}tr[data-dd]:hover td{background:rgba(255,255,255,.03)}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+tr.tot td{font-weight:700}
+td .s{display:block;font-size:12.5px;color:var(--muted)}
+.hl{background:rgba(252,86,9,.12)}th.hl{color:var(--text)}
+.note{border-radius:15px;padding:11px 14px;font-size:14px;border:1px solid var(--warn);background:var(--surf2)}
+.note b{color:var(--warn)}
+.foot{font-size:12.5px;color:var(--muted)}
+/* drawer */
+#dd{position:absolute;top:0;right:0;bottom:0;width:min(460px,100%);z-index:3;border-left:1px solid var(--line2);background:var(--solid);display:grid;grid-template-rows:auto auto 1fr;transform:translateX(24px);opacity:0;visibility:hidden;transition:transform 380ms var(--ease),opacity 200ms var(--ease),visibility 0s 380ms}
+#dd.on{transform:none;opacity:1;visibility:visible;transition-delay:0s}
+.vp-p #dd{position:fixed;inset:0;width:100%;z-index:50}
+.ddh{display:flex;justify-content:space-between;gap:10px;padding:16px 20px 10px}
+.ddh .mono{color:var(--acc2)}.ddh h3{font-size:19px;font-weight:600;margin-top:4px}
+.ddt{display:flex;gap:6px;padding:0 20px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ddt button{height:36px;padding:0 12px;border-radius:13px;font-size:13px;font-weight:600;color:var(--text2);border:1px solid var(--line)}
+.ddt button[aria-selected="true"]{color:var(--text);border-color:var(--accent)}
+.ddb{padding:16px 20px 20px;overflow:auto;display:grid;gap:10px;align-content:start}
+.src{border:1px solid var(--line);border-radius:15px;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;background:var(--surf2)}
+.src b{display:block;font-size:14px}.src span{font-size:13px;color:var(--text2)}.src em{font-style:normal;font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+.rad{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:15px;padding:12px 14px;background:var(--surf2);text-align:left;width:100%}
+.rad[aria-checked="true"]{border-color:var(--accent)}
+.rad .dot{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--muted);margin-top:2px;position:relative}
+.rad[aria-checked="true"] .dot{border-color:var(--accent)}
+.rad[aria-checked="true"] .dot::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--accent)}
+.rad b{display:block;font-size:14.5px}.rad span{font-size:13px;color:var(--text2)}
+.stp{display:grid;grid-template-columns:28px 1fr;gap:12px}
+.stp i{width:28px;height:28px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px}
+.stp.on i{background:var(--accent);color:#000;border-color:var(--accent)}
+.stp b{font-size:14.5px}.stp p{margin:2px 0 0;font-size:13px;color:var(--text2)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cmp .pan{padding:12px}
+.cmp .row{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;padding:6px 0;border-bottom:1px solid var(--line)}
+.cmp .row.pr{color:var(--text);border-bottom:1px dashed var(--accent)}
+.empt{display:grid;gap:12px;justify-items:start;max-width:640px}
+.canonb img{width:100%;display:block}
+[data-motion="reduced"] *{transition-duration:.12s!important;transition-delay:0s!important}
+[data-motion="reduced"] .view{animation:fo .12s linear}
+[data-motion="reduced"] #dd{transform:none}
+@media (prefers-reduced-motion:reduce){.view{animation:fo .12s linear}#dd{transform:none}}
+.bare .top1,.bare .ctl,.bare .mt,.bare #modeNote,.bare #fitN,.bare #t-ux,.bare #t-c06,.bare #t-q,.bare #canonb{display:none!important}
+.bare body{padding:0}.bare .wrap{max-width:none;gap:0}.bare #t-mock{gap:0}
+.bare .stagew{border:0;padding:0;background:transparent;overflow:visible;height:auto!important;border-radius:0}
+.bare .stagei{transform:none!important;width:100%!important}
+.bare .frame,.bare .frame.vp-d,.bare .frame.vp-p{width:100%;border:0}
+.bare .frame.vp-d{height:100vh}.bare .frame.vp-p{height:auto;min-height:100vh}
+.bare .tb{display:none}.bare.bar .tb{display:flex}.bare .prev{display:none}
+.bare .stage{height:100%;padding:12px}.bare.bar .stage{height:calc(100vh - 72px)}
+.bare .vp-d .ws{max-width:none}
+.ws{min-width:0}.wb{grid-template-columns:minmax(0,1fr);min-width:0}.view{grid-template-columns:minmax(0,1fr);min-width:0}
+.tg{height:36px;padding:0 14px}.tg[aria-pressed="true"]{box-shadow:inset 0 -2px 0 var(--accent)}
+
+.nodd .k4{cursor:default}.nodd tr[data-dd]{cursor:default}.nodd tr[data-dd]:hover td{background:none}
+.nbc{cursor:pointer;color:var(--text2)}.nbc:hover{color:var(--text)}.rr{font-family:var(--mono);font-size:12.5px;letter-spacing:0;text-transform:none;color:var(--text2);border:1px solid var(--line2);border-radius:99px;padding:2px 10px}
+.nbp{position:absolute;z-index:6;left:24px;top:132px;width:480px;max-width:calc(100% - 48px);max-height:70%;overflow:auto;background:var(--solid);border:1px solid var(--line2);border-radius:18px}
+.nbp[hidden]{display:none}.nb-h{display:flex;justify-content:space-between;align-items:center;padding:12px 16px}.nb-h .ib{width:36px;height:36px}
+.nb-l{display:grid;padding:0 16px 14px}.nb-r{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}.nb-r a{color:var(--acc2);white-space:nowrap;font-weight:600}
+.vp-p .nbp{left:12px;top:110px}
+.ico{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* K-06 (owner 17-18 Nov): H v3 shell. Module open = menu hidden; "☰ Menu" brings it back. No scaling. */
+.mnub{height:40px;padding:0 14px;border:1px solid var(--line2);border-radius:15px;font-size:13.5px;font-weight:600;color:var(--text);white-space:nowrap}
+.mnuov{position:absolute;z-index:30;left:24px;top:72px;bottom:24px;width:min(340px,calc(100% - 48px));overflow:auto;padding:14px;border:1px solid var(--line2);border-radius:20px;background:rgba(18,16,14,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.mnuov[hidden]{display:none}.mnuov h3{margin:0 0 8px;font:500 12.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mnuov button{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:12px;font-size:13.5px;color:var(--text2)}
+.mnuov button:hover,.mnuov button:focus-visible{background:rgba(255,255,255,.06);color:var(--text)}
+.mnuov button[aria-current="true"]{color:var(--text);box-shadow:inset 2px 0 0 var(--accent);background:rgba(252,86,9,.1)}
+.mnuov button[disabled]{opacity:.7;cursor:default}.mnuov small{float:right;font:500 12.5px var(--mono);color:var(--ort,#FF8A52)}.mnuov h3~h3{margin-top:12px}.mnuov .mod{font-weight:600;color:var(--text);margin-top:4px}.mnuov .sub button{padding-left:22px}
+.mnuov .small{display:block;padding:10px 12px 0;color:var(--muted);font-size:13.5px;line-height:1.45}
+.vp-p .mnuov{left:12px;top:64px}
+td .s,td.small,table .small,table .s{font-size:13.5px}
+.tb{min-width:0}.frame{container-type:inline-size}@container (max-width:1780px){.tb .sel:nth-of-type(4){display:none}}@container (max-width:1400px){.tb{gap:8px}.tb .prev .mono{display:none}}@container (max-width:1200px){.tb .sel{display:none}}
+/* P-04 phone: table rows become cards (labels from the column headers) */
+.vp-p .sc{overflow:visible;border:0;padding:0}
+.vp-p .sc table,.vp-p .sc tbody{display:block;width:100%}
+.vp-p .sc tr.hd{display:none}
+.vp-p .sc tr{display:block;margin:0 0 10px;padding:12px 14px;border:1px solid var(--line2);border-radius:18px;background:var(--solid)}
+.vp-p .sc tr.tot{border-color:rgba(252,86,9,.55)}
+.vp-p .sc td{display:flex;justify-content:space-between;align-items:baseline;gap:12px;width:auto;padding:4px 0;border:0;text-align:right;font-size:13.5px}
+.vp-p .sc td[data-l]::before{content:attr(data-l);flex:none;max-width:48%;text-align:left;color:var(--muted);font-size:13.5px}
+.vp-p .sc td:first-child{display:block;text-align:left;font-weight:600;font-size:15px;padding-bottom:6px}
+.vp-p .sc td.e{display:none}.vp-p .sc td.wide{display:block;text-align:left}
+.vp-p .sc td .s{display:block;margin-left:0;font-weight:400}
+/* Number cards (owner 22 Nov, exception to T-04): orange edge, glass, soft glow, 20px radius; reference b2.html #fix-2211 */
+.k4{border-radius:20px!important;border:1px solid rgba(252,86,9,.36)!important;
+ background:linear-gradient(165deg,rgba(255,255,255,.10),rgba(255,255,255,.02) 38%,rgba(255,255,255,0) 60%),rgba(22,20,19,.62)!important;
+ box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 -1px 0 rgba(0,0,0,.35) inset,0 22px 50px -20px rgba(0,0,0,.7),0 0 18px rgba(252,86,9,.14)!important;
+ transition:box-shadow .3s,border-color .3s}
+.k4:hover,.k4:focus-visible{border-color:rgba(255,106,36,.8)!important;
+ background:linear-gradient(135deg,rgba(252,86,9,.13),rgba(255,255,255,0) 55%),rgba(24,20,18,.74)!important;
+ box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 22px 50px -20px rgba(0,0,0,.7),0 0 0 1px rgba(252,86,9,.18),0 0 30px rgba(252,86,9,.32)!important}
+@media (prefers-reduced-motion:reduce){.k4{transition:none}}
+.vp-p .k4 .l{flex-direction:column;align-items:flex-start;gap:2px}.vp-p .k4 .l i{white-space:normal}
+.rcv{background:var(--solid);color:var(--text);border:1px solid var(--line2);border-radius:12px;padding:8px 10px;font:inherit;font-size:13.5px;max-width:100%}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+/* P-20 smooth corners (owner 17 Nov): superellipse, pills and circles stay round */
+@supports (corner-shape: squircle){*,*::before,*::after{corner-shape:superellipse(1.6)}
+.v{corner-shape:round}
+.ill{corner-shape:round}
+.rr{corner-shape:round}
+.av{corner-shape:round}
+.er i{corner-shape:round}
+.rad .dot{corner-shape:round}
+.rad[aria-checked="true"] .dot::after{corner-shape:round}
+.stp i{corner-shape:round}
+}
+</style>
+<div class="wrap">
+ <div class="top1"><div class="mono" style="color:var(--acc2)">ORVUM DESIGN · design/stores-team · Cinema v1</div>
+  <h1>Магазин и команда: рота, домашняя советника, комиссия</h1>
+  <div class="small">Опора: DESIGN-CORE v3.10 @ b5917516 (K-03: только тёмный Cinema) · эталон canon-cinema-v1 · данные синтетические · <b style="color:var(--text)">owner approval: NOT APPROVED</b></div></div>
+ <div class="ctl">
+  <div><span class="lbl">Вид</span><span class="sg" id="sMode"><button data-v="now" aria-pressed="false">СЕЙЧАС (PDF-канон)</button><button data-v="new" aria-pressed="true">НОВОЕ (Cinema)</button></span></div>
+  <div><span class="lbl">Экран</span><span class="sg" id="sVp"><button data-v="d" aria-pressed="true">Десктоп</button><button data-v="p" aria-pressed="false">Телефон 390</button></span></div>
+  <div><span class="lbl">Движение</span><span class="sg" id="sMo"><button data-v="normal" aria-pressed="true">Обычное</button><button data-v="reduced" aria-pressed="false">Reduced motion</button></span></div>
+ </div>
+ <div class="mt" id="mt"><button data-t="mock" aria-selected="true">Макет</button><button data-t="ux" aria-selected="false">UX-review (C-12)</button><button data-t="c06" aria-selected="false">Элемент → код / тикет (C-06)</button><button data-t="q" aria-selected="false">Вопросы владельцу</button></div>
+
+ <section id="t-mock" class="stk">
+  <div class="mt" id="st"></div>
+  <div class="small" id="modeNote"></div>
+  <div class="stagew" id="sw"><div class="stagei" id="si">
+   <div class="frame vp-d" id="fr">
+    <div class="tb">
+     <img alt="ORVUM" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0ODMuODMiIGhlaWdodD0iODAuMDAiIHZpZXdCb3g9IjAgMCA0ODMuODMgODAuMDAiPgo8cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjMEUwRjEwIi8+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyLDEwLjApIHNjYWxlKDAuMjA5NzkwMjA5NzkwMjA5OCkiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0zNywtMzApIj48cGF0aCBkPSJNIDMyOCA4OCBMIDM0MSAxNzkgTCAzNjcgMTk1IEwgMzc5IDIwMCBMIDU1MCAzMTQgTCA0NzggMjM2IEwgNDIxIDE3NyBMIDMzNiA5NCBaIE0gMjU4IDg3IEwgMTQ5IDE5NCBMIDM3IDMxNCBMIDIwOSAxOTkgTCAyMjEgMTk0IEwgMjQ2IDE3OCBaIiBmaWxsPSIjRkZGRkZGIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiLz4KPHBhdGggZD0iTSAyODcgMzAgTCAyODcgMzE1IEwgMjk5IDMxNSBMIDI5OSAzMCBaIiBmaWxsPSIjRkM1NjA5IiBmaWxsLXJ1bGU9ImV2ZW5vZGQiLz48L2c+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNDkuODMyMTY3ODMyMTY3ODQsMTcuMCkgc2NhbGUoMC4zNTM4NDYxNTM4NDYxNTM4NykiPjxnIGZpbGw9IiNGRkZGRkYiIGZpbGwtcnVsZT0iZXZlbm9kZCI+CiAgPHBhdGggZD0iTTcyIDAKICAgICAgICAgICBDMjkgMCAyIDI1IDIgNjUKICAgICAgICAgICBDMiAxMDUgMjkgMTMwIDcyIDEzMAogICAgICAgICAgIEMxMTUgMTMwIDE0MiAxMDUgMTQyIDY1CiAgICAgICAgICAgQzE0MiAyNSAxMTUgMCA3MiAwIFoKICAgICAgICAgICBNNzIgOAogICAgICAgICAgIEMxMDcgOCAxMjggMzAgMTI4IDY1CiAgICAgICAgICAgQzEyOCAxMDAgMTA3IDEyMiA3MiAxMjIKICAgICAgICAgICBDMzcgMTIyIDE2IDEwMCAxNiA2NQogICAgICAgICAgIEMxNiAzMCAzNyA4IDcyIDggWiIvPgogIDxwYXRoIGQ9Ik0yMDUgMCBIMjIwIFYxMzAgSDIwNSBaCiAgICAgICAgICAgTTIyMCAwIEgyODEKICAgICAgICAgICBDMzEwIDAgMzI3IDEzIDMyNyAzNgogICAgICAgICAgIEMzMjcgNTcgMzEyIDY5IDI4OCA3MgogICAgICAgICAgIEwzMzMgMTMwIEgzMTYgTDI3MSA3MyBIMjIwIFY2MiBIMjc5CiAgICAgICAgICAgQzI5OCA2MiAzMTIgNTMgMzEyIDM3CiAgICAgICAgICAgQzMxMiAyMSAyOTkgMTEgMjgwIDExIEgyMjAgWiIvPgogIDxwYXRoIGQ9Ik0zOTUgMCBINDEyIEw0NjIgMTA5IEw1MTMgMCBINTIyIEw0NjggMTMwIEg0NTYgWiIvPgogIDxwYXRoIGQ9Ik01OTIgMCBINjA3IFY4MAogICAgICAgICAgIEM2MDcgMTA4IDYyMSAxMjEgNjQ5IDEyMQogICAgICAgICAgIEM2NzYgMTIxIDY5MCAxMDggNjkwIDgwCiAgICAgICAgICAgVjAgSDY5OSBWODEKICAgICAgICAgICBDNjk5IDExNSA2ODIgMTMwIDY0OSAxMzAKICAgICAgICAgICBDNjEyIDEzMCA1OTIgMTE0IDU5MiA4MSBaIi8+CiAgPHBhdGggZD0iTTc3MCAxMzAgVjAgSDc4NSBMODQxIDkxIEw4OTcgMCBIOTEwIFYxMzAgSDg5NSBWMjQgTDg0NyAxMDQgSDgzNSBMNzg1IDI0IFYxMzAgWiIvPgo8L2c+PC9nPgo8L3N2Zz4K"><button class="mnub" id="wmenu" type="button" aria-expanded="false" aria-controls="mnuov" title="Menu (Esc closes)">☰ Menu</button>
+     <span class="sel only-d">Company <b>First Boutique</b></span><span class="sel only-d">Season <b>FW26</b></span><span class="sel only-d">Period <b>W45 · 9–15 Nov</b></span><span class="sel only-d">Today <b>Mon 9 Nov · 07:00 Cyprus</b></span>
+     <span style="flex:1"></span>
+     <span class="prev only-d"><span class="mono">Preview</span>as <b id="roleT">Store manager</b></span>
+     <span class="vslot" role="img" aria-label="Voice slot" title="Voice slot (V-10a)"><svg class="ico" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+     <button class="ib only-d" type="button" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+     <span class="av" id="avT">N</span>
+    </div>
+    <div id="mnuov" class="mnuov" role="dialog" aria-label="Menu" hidden></div>
+    <div class="stage"><div class="ws" id="ws">
+     <div class="wh"><div><div class="k mono" id="eyb"></div><h2 id="ttl"></h2><p id="sta"></p></div>
+      <div class="lv" id="lv"><button data-v="ov" aria-pressed="true"><b>Overview</b><small>5 sec</small></button><button data-v="de" aria-pressed="false"><b>Details</b><small>5 min</small></button><button data-v="dd" aria-pressed="false"><b>Deep Dive</b><small>proof</small></button></div></div>
+     <div class="wb" id="wb"></div>
+     <div id="nbp" class="nbp" role="dialog" aria-label="Items not built yet" hidden></div>
+     <aside id="dd" aria-label="Deep Dive"><div class="ddh"><div><div class="mono">Deep Dive · proof</div><h3 id="ddT"></h3></div><button class="ib" type="button" id="ddX" aria-label="Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="ddt" id="ddt"><button data-v="s" aria-selected="true">Sources</button><button data-v="c" aria-selected="false">Calculation</button><button data-v="h" aria-selected="false">History &amp; audit</button></div>
+      <div class="ddb" id="ddb"></div></aside>
+
+    </div></div>
+   </div>
+  </div></div>
+  <div class="small" id="fitN"></div>
+ </section>
+<section id="t-ux" class="stk" hidden>
+ <div class="notice"><b>Как читать.</b> Самопроверка автора макета. Для денег и согласований нужен независимый проверяющий: его нет, поэтому «PASS» значит «PASS по самопроверке». Люди макет не тестировали: время, ошибки, удобство — <b>NOT TESTED</b>. Светлую тему не рисовала (K-03).</div>
+ <div class="card2"><h2 style="font-size:19px">1. Роли и основной сценарий</h2><div class="tw"><table><tr><th>Роль</th><th>Задача</th><th>5 секунд (Overview)</th><th>Одно главное действие</th></tr>
+  <tr><td>Менеджер (Nikos)</td><td>Одобрить изменение роты и отпуска до ср 11 нояб</td><td>Покрытие субботы 2 → 3; три сигнала (продажи, посетители, записи); дыра по русскому; 2 отпуска</td><td>Review rota change</td></tr>
+  <tr><td>Советник (Anna)</td><td>Начать смену</td><td>Продажи, возвраты, комиссия-черновик, 2 обещания; следующее 13:00</td><td>Open client</td></tr>
+  <tr><td>Советник (Anna)</td><td>Проверить комиссию</td><td>€1,464.00 DRAFT, формула, неучтённые €20.00</td><td>Raise a question</td></tr>
+  <tr><td>Менеджер</td><td>Понять, сколько людей нужно в день (вне v1)</td><td>1 из 4 фактов готов; отказ без числа</td><td>Add the missing data</td></tr>
+  <tr><td>Новый клиент</td><td>Создать первую команду</td><td>Прочерки вместо нулей</td><td>Invite first team member</td></tr></table></div></div>
+ <div class="card2"><h2 style="font-size:19px">2. СЕЙЧАС vs НОВОЕ</h2><p class="small" style="margin:0">СЕЙЧАС — страницы PDF-канона 9, 39, 40 (кнопка «СЕЙЧАС»). НОВОЕ — Cinema, те же данные. «Блок» = плитка, карточка, таблица или заметка, видимые без нажатия. Канон: ручной счёт по картинке. НОВОЕ: считает скрипт файла (Overview).</p>
+  <div class="tw"><table id="blkT"><tr><th>Экран</th><th>Блоков СЕЙЧАС (канон)</th><th>Блоков НОВОЕ, Overview</th><th>Ушло в Details / Deep Dive</th></tr></table></div></div>
+ <div class="card2"><h2 style="font-size:19px">3. Измерено и не измерено</h2><div class="tw"><table><tr><th>Показатель</th><th>Статус</th></tr>
+  <tr><td>Блоков на первом экране: канон 13 / 10 / 13 → Cinema по 8 (4 KPI, действие, 3 внимания)</td><td><span class="v pass">ИЗМЕРЕНО</span></td></tr>
+  <tr><td>Нажатий до решения «Review rota change»: было 1, стало 1</td><td><span class="v pass">ИЗМЕРЕНО (проход)</span></td></tr>
+  <tr><td>Время, ошибки, понятность для людей</td><td><span class="v nv">NOT TESTED</span></td></tr>
+  <tr><td>Телефон 390: нарисован по паттерну Cinema; 320 px, 200% zoom</td><td><span class="v nv">NOT VERIFIED</span></td></tr></table></div></div>
+ <div class="card2"><h2 style="font-size:19px">4. Что нельзя прятать (и не спрятано)</h2><ul><li>Деньги: комиссия и формула, возвраты −€2,400, неучтённые €20.00 (чей — неизвестно).</li><li>Дыры и согласования: нет русскоговорящего 18–20, 2 отпуска, изменение роты, обещание «не запрошено».</li><li>Правила: «ORVUM only proposes», «client messages OFF», «DRAFT, в зарплату отправляет человек».</li><li>Источники: посетители — SAMPLE, счётчик не подключён; отсутствующее показано как отсутствующее, не как ноль.</li><li>Никаких оценок сотрудника только по продажам: в рота три сигнала, на экране «not a score».</li></ul></div>
+ <div class="card2"><h2 style="font-size:19px">5. Вердикты (самопроверка)</h2><div class="tw"><table><tr><th>Экран</th><th>Вердикт</th><th>Причина</th><th>Owner approval</th></tr>
+  <tr><td>Рота (Cinema)</td><td><span class="v pass">PASS</span> <span class="v nv">NOT VERIFIED</span></td><td>Права по ролям и источник отпусков не подтверждены; посетители — sample</td><td>NOT APPROVED</td></tr>
+  <tr><td>Домашняя советника (Cinema)</td><td><span class="v pass">PASS</span> <span class="v nv">NOT VERIFIED</span></td><td>Смысл «Mark done»; фото — sample</td><td>NOT APPROVED</td></tr>
+  <tr><td>Выписка комиссии DRAFT (Cinema)</td><td><span class="v pass">PASS</span></td><td>Серая кнопка «Send to payroll provider» убрана из вида продавца — решение владельца 21.11 (запись core в #1444)</td><td>NOT APPROVED</td></tr>
+  <tr><td>Загрузка магазина (вне v1)</td><td><span class="v pass">PASS</span> <span class="v nv">NOT VERIFIED</span></td><td>Отказ при нехватке данных; нужен источник посетителей</td><td>NOT APPROVED · идея на решение владельца</td></tr>
+  <tr><td>Первый день</td><td><span class="v pass">PASS</span> <span class="v nv">NOT VERIFIED</span></td><td>Приглашение и PIN рисует settings-access; тикета нет</td><td>NOT APPROVED</td></tr>
+  <tr><td>Academy, Staff feed, Recognition wall (P-15)</td><td><span class="v pass">PASS</span> <span class="v nv">NOT VERIFIED</span></td><td>Ограничения P-15 показаны: только внутри компании, проверка имён и телефонов до публикации, скрытый пост без текста, бейдж за подтверждённое событие, без рейтингов; ограничения (1)–(7) утверждены владельцем 10.11 (DESIGN-CORE v3.2, «owner-approved guardrails»); Academy в v1 только если не удлиняет v1 (условие владельца 10.11; оценку даёт Development Control, #930); тикет ожидает #930</td><td>NOT APPROVED · идея на решение владельца</td></tr>
+  <tr><td>My Day, My Performance, Help, My Settings</td><td><span class="v pass">PASS</span> <span class="v nv">NOT VERIFIED</span></td><td>Источники данных (клиентелинг-цепочка, цели) не подтверждены; цифры sample</td><td>NOT APPROVED</td></tr>
+  <tr><td>Светлая тема</td><td><span class="v nv">N/A</span></td><td>Не рисуется по K-03, на решении владельца</td><td>—</td></tr>
+  <tr><td>Тесты сбоя, повтора, чужого магазина</td><td><span class="v nv">NOT TESTED</span></td><td>Макет без бэкенда</td><td>—</td></tr></table></div></div>
+ <div class="card2"><h2 style="font-size:19px">6. Что проверено в самом макете</h2><ul><li>Тёмный Cinema по эталону: токены `--bg #0d0c0b`, Manrope и JetBrains Mono, стекло, шапка, переключатель Overview 5 sec / Details 5 min / Deep Dive proof, Deep Dive по P-16: у менеджерских экранов (рота, загрузка, первый день) он открывает общий полноэкранный ORVUM Platform (путь проваливания, Table/Chart, проверка Σ, Inspector Sources / Calculation / History, только Del Mar, без себестоимости); у экранов продавца (Anna) Deep Dive нет — правило роли, кнопка скрыта. График один (в Platform) по P-17: подписи ≥ 13.5 px, заголовок = метрика, единица, период, легенда словами над графиком, на телефоне — список значений.</li><li>Иконки только линейные (колокольчик, закрыть); квадратиков-заглушек нет. Фото товара — образцы из docs/design/core/assets/products, подписаны «sample».</li><li>Место 44 px под голос в шапке (V-10a). Подпись на оранжевой кнопке чёрная, жирная. Текст ≥ 12.5 px.</li><li>Цифры комиссии сверены с p40: 1,408.00 + 56.00 = 1,464.00; 65,500 + 6,400 − 1,500 = 70,400; 64,500 ÷ 207,972 = 31%; 48,375 ÷ 64,500 = 75% (SEAMS v8: пересчитано к хабу Del Mar W44). Даты перенесены на общий демо-день (P-13): сегодня пн 9 нояб 07:00, неделя 45; часы роты пересчитаны (Anna выходит в пн): 134 ч = 40 + 38 + 38 + 18.</li><li>Доли посетителей и часов вне 12–18 выдуманы и помечены sample.</li></ul></div>
+</section>
+
+<section id="t-c06" class="stk" hidden>
+ <div class="notice"><b>Главное.</b> #238 и #266 закрыты 28.09.2026 как <b>not_planned</b>; кода роты, комиссии и домашней советника в репозитории нет. Все элементы ниже — «illustration — not built yet». Вопрос к MAIN про открытый тикет-носитель — в #930 (комментарий 6746183111).</div>
+ <div class="tw"><table><tr><th>Экран · элемент</th><th>Что нужно</th><th>Тикет / спецификация</th><th>Статус</th></tr>
+  <tr><td>Рота · сетка, часы</td><td>Смены, контракты</td><td>M10-T05; #266 (closed)</td><td><span class="v nv">illustration — not built yet (#266)</span></td></tr>
+  <tr><td>Рота · сигнал «продажи по часам»</td><td>Касса: продажи по часам</td><td>#826, M10-T05</td><td><span class="v nv">illustration — not built yet (#826)</span></td></tr>
+  <tr><td>Рота · сигнал «посетители»</td><td>Счётчик или ручной подсчёт; источника нет, цифры sample</td><td>#1387 (вне v1)</td><td><span class="v nv">illustration — not built yet (#1387)</span></td></tr>
+  <tr><td>Рота · сигнал «записи»</td><td>Записи клиентов</td><td>#252, #264</td><td><span class="v nv">illustration — not built yet (#252)</span></td></tr>
+  <tr><td>Рота · Review / Approve / публикация</td><td>Запись утверждения, публикация человеком</td><td>M10-T05</td><td><span class="v nv">illustration — not built yet (#266)</span></td></tr>
+  <tr><td>Рота · отпуска, навыки</td><td>Источника заявок нет; навыки записаны менеджером</td><td>M10-T06; #238 (closed)</td><td><span class="v nv">illustration — not built yet (#238)</span></td></tr>
+  <tr><td>Рота · «требует внимания»</td><td>Жизненный цикл уведомления</td><td>#726</td><td><span class="v nv">illustration — not built yet (#726)</span></td></tr>
+  <tr><td>Домашняя · встречи, follow-up, обещания</td><td>Клиент 360; Promise Guard — только предложение</td><td>#252, #264, #828</td><td><span class="v nv">illustration — not built yet (#252)</span></td></tr>
+  <tr><td>Домашняя · задачи, Mark done</td><td>Задача ≠ эффект</td><td>M10-T02, M10-T04</td><td><span class="v nv">illustration — not built yet (#266)</span></td></tr>
+  <tr><td>Домашняя · продажи, возвраты</td><td>Касса, атрибуция советнику</td><td>#826, #827, #754</td><td><span class="v nv">illustration — not built yet (#826)</span></td></tr>
+  <tr><td>Домашняя · Open client, Sell, Stock</td><td>Ссылки в другие модули</td><td>#828; design/pos, customers, logistics</td><td><span class="v nv">illustration — not built yet (#828)</span></td></tr>
+  <tr><td>Выписка · итог, формула, таблицы</td><td>Правило v2, база, версия</td><td>M10-T07, #754; sales-assistant-os §F</td><td><span class="v nv">illustration — not built yet (#754)</span></td></tr>
+  <tr><td>Выписка · Raise a question</td><td>Вопрос по выписке, статус «удержана»</td><td>тикета нет</td><td><span class="v nv">illustration — no dev ticket yet</span></td></tr>
+  <tr><td>Выписка · Show the 34 sales</td><td>Список чеков</td><td>M10-T07, #826</td><td><span class="v nv">not implemented (#754)</span></td></tr>
+  <tr><td>Выписка · шаги, payroll</td><td>Выгрузку делает человек; ORVUM не платит</td><td>M10-T06</td><td><span class="v nv">illustration — not built yet (#754)</span></td></tr>
+  <tr><td>Загрузка магазина</td><td>Посетители × услуги × навыки × часы</td><td>#1387 (вне v1), M10-T05</td><td><span class="v nv">outside v1 · illustration — not built yet (#1387)</span></td></tr>
+  <tr><td>Academy · курсы, уроки, квиз, прогресс</td><td>Каталог курсов, прогресс, оценка; завершение курса не доказывает компетенцию</td><td>M10-T11; P-15; sales-assistant-os §E; #222 (языки)</td><td><span class="v nv">v1 if no delay to v1 (owner, 10 Nov) · illustration — not built yet · ticket pending #930</span></td></tr>
+  <tr><td>Staff feed · посты, комментарии, реакции, проверка ORVUM, модерация</td><td>Лента внутри компании по магазину и роли; проверка имён и телефонов до публикации; скрытие менеджером с историей</td><td>P-15; уведомления #726</td><td><span class="v nv">v1 if no delay to v1 (owner, 10 Nov) · illustration — not built yet · ticket pending #930</span></td></tr>
+  <tr><td>Recognition wall · бейджи, профиль</td><td>Бейдж только за подтверждённое положительное событие; ≠ комиссия; настройка Recognition по умолчанию OFF</td><td>P-15; Commission Plans (#754) для денежной награды</td><td><span class="v nv">v1 if no delay to v1 (owner, 10 Nov) · illustration — not built yet · ticket pending #930</span></td></tr>
+  <tr><td>My Day · Delivery Match, обещания, сообщения менеджера</td><td>Совпадения, статус доставлено/увидено/подтверждено, исключения кассы</td><td>#252, #264, #828, #726, sales-assistant-os §D, §E</td><td><span class="v nv">illustration — not built yet (#252)</span></td></tr>
+  <tr><td>My Performance &amp; Commission · цепочка клиентелинга, состояния комиссии</td><td>Продажи, возвраты, цели; рекомендация → действие → контакт → визит → продажа; provisional → paid</td><td>#754, #826, #827, M10-T07, sales-assistant-os §E, §F</td><td><span class="v nv">illustration — not built yet (#754)</span></td></tr>
+  <tr><td>Help &amp; Support · поиск, контекст, обращение</td><td>Статьи из политики компании; обращение без данных клиентов</td><td>sales-assistant-os §E; M10-T11</td><td><span class="v nv">illustration — no dev ticket yet</span></td></tr>
+  <tr><td>My Settings · язык, тема, уведомления, PIN</td><td>Классы уведомлений сотрудника, критичные нельзя выключить; PIN только сам сотрудник</td><td>#726, sales-assistant-os §G, FND-AUTH-001</td><td><span class="v nv">illustration — not built yet (#726)</span></td></tr>
+  <tr><td>Рота · Review leave (до и после)</td><td>Заявки на отпуск: источника нет</td><td>M10-T06; #238 (closed)</td><td><span class="v nv">illustration — not built yet (#238)</span></td></tr>
+  <tr><td>Первый день · приглашение, PIN</td><td>Одноразовая ссылка, свой PIN (P-10)</td><td>FND-AUTH-001 / D6; тикета нет</td><td><span class="v nv">illustration — no dev ticket yet</span></td></tr></table></div>
+</section>
+
+<section id="t-q" class="stk" hidden>
+ <div class="notice">Вопросы, которые меняют то, что я рисую дальше. Для каждого: рекомендация и последствия.</div>
+ <div class="g2">
+  <div class="card2"><h3>1. Чем обеспечены Рота и Комиссия?</h3><p style="margin:0;font-size:14px">#238 и #266 закрыты как not_planned. <b>Рекомендация:</b> MAIN называет открытый тикет под M10-T05 и M10-T07 или открывает новый. <b>Последствие:</b> до этого экраны остаются «illustration», срок обещать нельзя.</p></div>
+  <div class="card2"><h3>2. «Send to payroll provider» в виде советника</h3><p style="margin:0;font-size:14px"><b>Рекомендация:</b> убрать: советник нажать не может. <b>Последствие:</b> отличие от канона p40, нужно ваше слово; иначе верну серую кнопку «только владелец».</p></div>
+  <div class="card2"><h3>3. Сигнал «посетители» в роте</h3><p style="margin:0;font-size:14px">Источника нет, цифры sample. <b>Рекомендация:</b> оставить в роте с пометкой SAMPLE, пока счётчик не подключён. <b>Последствие:</b> предложение ORVUM пока держится на продажах и записях; уверенность ниже.</p></div>
+  <div class="card2"><h3>4. Фото товара на домашней</h3><p style="margin:0;font-size:14px"><b>Рекомендация:</b> фото в карточке «Next up» и в Details; крупная витрина — по решению владельца. <b>Последствие:</b> экран спокойнее.</p></div>
+ </div>
+</section>
+
+</div>
+<script src="team.platform.js"></script>
+<script src="team.1.js"></script>
+
+
+</html>
+
+<script src="../demo.js"></script>

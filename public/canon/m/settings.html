@@ -1,0 +1,443 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ORVUM Settings Cinema</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="/shared/fonts.css">
+<style>/* ORVUM Cinema canon (dark only, K-03) as drawn by Settings & Access. Tokens and workspace classes follow docs/design/core/mockups/canon-cinema-v1/index.html.
+   Layout: artifact chrome (controls) above one fixed frame (1440x900 or 390x844) that holds the top bar and a workspace panel. The sphere and hub are core's. */
+:root{
+  --display:"Manrope",-apple-system,"Segoe UI",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --bg:#0d0c0b; --surf:rgba(20,19,18,.66); --surf2:rgba(30,28,26,.74); --solid:#141312;
+  --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.17);
+  --text:#f4f1ec; --text2:#d2ccc4; --muted:#b3ada5; --accent:#fc5609; --acc2:#ff6a24; --acctxt:#ff8a52;
+  --pos:#7fd3a4; --warn:#f0b45a; --danger:#ff9a86; --info:#9cc0f2;
+  --hero:linear-gradient(135deg,rgba(252,86,9,.22),rgba(252,86,9,.04) 60%);
+  --ember:linear-gradient(90deg,#fc5609,#ff9a5c);
+  --blur:blur(18px) saturate(1.2);
+  --dur-fast:120ms; --dur-base:200ms; --dur-panel:380ms; --dur-enter:550ms;
+  color-scheme:dark;
+}
+:root[data-motion="reduced"]{--dur-fast:0ms;--dur-base:0ms;--dur-panel:0ms;--dur-enter:0ms}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.45 var(--display);font-feature-settings:"tnum" 1;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3,h4,p{margin:0}
+.mono{font-family:var(--mono)}
+.wrap{max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.eyebrow{font-family:var(--display);font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--acctxt)}
+.small{font-size:12.5px;color:var(--muted)}
+.sub{color:var(--text2)}
+/* artifact chrome */
+.bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;background:var(--surf2);border:1px solid var(--line);border-radius:17.5px;padding:12px 16px}
+.grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cseg{display:inline-flex;border:1px solid var(--line2);border-radius:12.5px;overflow:hidden}
+.cseg button{padding:8px 12px;min-height:38px;color:var(--text2);font-weight:600;font-size:13px}
+.cseg button[aria-pressed="true"]{color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.steps{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.steps button{flex:1 0 auto;background:var(--surf2);border:1px solid var(--line);border-radius:15px;padding:10px 14px;text-align:left;min-height:48px;color:var(--text2);font-weight:600}
+.steps button[aria-current="step"]{border-color:var(--accent);color:var(--text)}
+.viewport{overflow:hidden;border:1px solid var(--line);border-radius:17.5px}
+.viewport.scroll{overflow-x:auto}
+.scaler{transform-origin:0 0}
+.tablewrap{overflow-x:auto;background:var(--surf2);border:1px solid var(--line);border-radius:17.5px}
+.tablewrap table{min-width:900px}
+.tag{display:inline-block;border:1px solid var(--line2);border-radius:999px;padding:2px 9px;font-size:12.5px;font-weight:600;white-space:nowrap}
+tr.hl td{background:rgba(252,86,9,.08)}
+.card2{background:var(--surf2);border:1px solid var(--line);border-radius:17.5px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+/* frame */
+.fr{position:relative;background:var(--bg);overflow:hidden;display:flex;flex-direction:column}
+.fr.d{width:var(--fw,1440px);height:900px}.fr.p{width:390px;height:844px}
+.fr.auto{height:auto!important;min-height:900px}.fr.auto.p{min-height:844px}
+.fr.auto .wb{overflow:visible}
+.fr::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 50% at 78% 38%,rgba(252,86,9,.10),transparent 70%),radial-gradient(40% 40% at 8% 90%,rgba(252,86,9,.06),transparent 70%)}
+.fr>*{position:relative}
+.logo-l{display:none}.logo-d{height:26px;width:auto;display:block}
+.top{display:flex;align-items:center;gap:10px;height:72px;padding:0 20px;flex:none}
+.fr.p .top{height:60px;padding:0 14px}
+.panel{background:var(--surf);border:1px solid var(--line);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.pick{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:15px;font-size:13px;white-space:nowrap}
+.pick span{color:var(--muted)}.pick b{font-weight:600}
+.sp{flex:1}
+.prev{border:1px dashed rgba(252,86,9,.6)!important}
+.prev em{font-style:normal;color:var(--acctxt);font-family:var(--display);font-size:12.5px;letter-spacing:.06em}
+.ib{width:42px;height:42px;border-radius:15px;display:grid;place-items:center}
+.ib svg,.x:not(.orvp-btn) svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px}
+.work{flex:1;min-height:0;margin:0 16px 16px;border-radius:25px;display:grid;grid-template-rows:auto 1fr;overflow:hidden;position:relative}
+.fr.p .work{margin:0 8px 8px}
+.wh{display:grid;grid-template-columns:1fr auto;gap:14px 20px;padding:20px 24px 16px;border-bottom:1px solid var(--line);background:var(--hero)}
+.fr.p .wh{grid-template-columns:1fr;padding:16px}
+.wh .k{font-family:var(--display);font-size:12.5px;letter-spacing:.12em;color:var(--acctxt);text-transform:uppercase;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ill{font-family:var(--display);font-size:12.5px;color:var(--muted);border:1px dashed var(--line2);border-radius:999px;padding:2px 10px;letter-spacing:0;text-transform:none;display:inline-block}
+.wh h2{margin:6px 0 4px;font-size:26px;font-weight:600;letter-spacing:-.015em}
+.wh p{color:var(--text2);font-size:15px;max-width:76ch}.wh p b{color:var(--text)}
+.wr{display:flex;gap:8px;align-items:flex-start}
+.fr.p .wr{justify-content:space-between}
+.lv{display:inline-flex;border:1px solid var(--line2);border-radius:15px;overflow:hidden;background:var(--solid)}
+.lv button{padding:8px 14px;display:grid;text-align:left;gap:0;border-right:1px solid var(--line)}
+.fr.p .lv button{padding:6px 10px}
+.lv button:last-child{border-right:0}
+.lv button b{font-size:13px;font-weight:600;color:var(--text2)}
+.lv button small{font-family:var(--display);font-size:12.5px;color:var(--muted)}
+.lv button[aria-pressed="true"]{box-shadow:inset 0 -2px 0 var(--accent)}
+.lv button[aria-pressed="true"] b{color:var(--text)}
+button.x:not(.orvp-btn),span.x:not(.orvp-btn),div.x:not(.orvp-btn){width:40px;height:40px;border-radius:15px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--text2)}
+.wb{overflow:auto;padding:18px 24px 24px;display:grid;gap:16px;align-content:start;position:relative}
+.fr.p .wb{padding:14px 14px 18px}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.fr.p .kp{grid-template-columns:1fr 1fr}
+.k4{border-radius:17.5px;padding:16px 18px;background:var(--surf2);border:1px solid var(--line);display:grid;gap:4px;text-align:left;position:relative;overflow:hidden;width:100%;transition:border-color var(--dur-fast) var(--ease)}
+.k4::before{content:"";position:absolute;left:0;top:0;right:0;height:2px;background:var(--ember);opacity:0}
+.k4.alert::before{opacity:1}
+.k4:hover{border-color:var(--line2)}
+.k4 .l{font-size:13px;color:var(--text2);display:flex;justify-content:space-between;gap:8px}
+.k4 .l i{font-style:normal;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.k4 .n{font-size:34px;line-height:1.05;font-weight:600;letter-spacing:-.025em}
+.fr.p .k4{padding:12px}.fr.p .k4 .n{font-size:24px}
+.k4 .n.na{font-size:22px;color:var(--text2);font-weight:500;letter-spacing:-.01em;padding:6px 0}
+.k4 .d{font-size:13px;color:var(--text2)}.k4 .d b{font-weight:600}
+.k4 .f{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:2px}
+.next{border-radius:20px;padding:18px 20px;display:grid;grid-template-columns:1fr auto;gap:10px 20px;align-items:center;border:1.5px solid var(--accent);background:var(--hero)}
+.fr.p .next{grid-template-columns:1fr}
+.next .e{font-family:var(--display);font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--acctxt)}
+.next b{display:block;font-size:19px;font-weight:600;letter-spacing:-.01em;margin-top:4px}
+.next p{margin:4px 0 0;color:var(--text2);font-size:14px}
+.next .who{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
+.btn{height:46px;padding:0 18px;border-radius:15px;border:1px solid var(--line2);font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;background:transparent}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#000}
+.btn.s{height:38px;padding:0 14px;font-size:13.5px}
+.btn:disabled{border-style:dashed;color:var(--muted);cursor:not-allowed}
+.fr.p .btn.p{width:100%;justify-content:center}
+.exc{display:grid;gap:8px}
+.exc h3,.pan h3{font-size:15px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.exc h3 small,.pan h3 small{font-weight:400;font-size:12.5px;color:var(--muted)}
+.er{display:grid;grid-template-columns:10px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:15px;border:1px solid var(--line);background:var(--surf2);text-align:left;width:100%}
+.er i{width:8px;height:8px;border-radius:50%}
+.er i.d{background:var(--danger)}.er i.w{background:var(--warn)}.er i.n{background:var(--info)}.er i.g{background:var(--pos)}
+.er b{display:block;font-size:14px;font-weight:600}.er span{display:block;font-size:13px;color:var(--text2)}
+.er em{font-style:normal;font-size:12.5px;color:var(--acctxt);white-space:nowrap}
+.pan{border-radius:17.5px;background:var(--surf2);border:1px solid var(--line);padding:16px 18px;display:grid;gap:10px;min-width:0}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{font-family:var(--display);font-weight:500;font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 6px;border-bottom:1px solid var(--line2)}
+td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.rowbtn{cursor:pointer}.rowbtn:hover td{background:rgba(255,255,255,.03)}
+.note{font-size:12.5px;color:var(--muted)}
+.banner{border-radius:15px;border:1px solid var(--line2);padding:12px 14px;font-size:13.5px;color:var(--text2)}.banner b{color:var(--text)}
+.banner.warn{border-color:var(--warn)}
+.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line2);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.chip.pos i{background:var(--pos)}.chip.warn i{background:var(--warn)}.chip.dng i{background:var(--danger)}.chip.info i{background:var(--info)}
+/* forms */
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-size:13px;font-weight:600;color:var(--text2)}
+.field input,.field select{background:var(--solid);border:1px solid var(--line2);border-radius:12.5px;padding:0 12px;height:44px;width:100%}
+.field input::placeholder{color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fr.p .grid2{grid-template-columns:1fr}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+label.row{flex-wrap:nowrap;align-items:flex-start}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;flex:none;margin:0;accent-color:#fc5609}
+.hint{font-size:12.5px;color:var(--muted)}
+.err{display:flex;gap:8px;align-items:center;font-size:13.5px;font-weight:600}
+.empty{border:1px dashed var(--line2);border-radius:17.5px;padding:20px;display:grid;gap:8px;justify-items:start}
+.sentence{background:var(--hero);border:1px solid var(--accent);border-radius:17.5px;padding:14px 16px;font-size:17px;font-weight:600}
+.fr.p .sentence{font-size:15px}
+.choice{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:17.5px;padding:14px;text-align:left;width:100%;background:var(--surf2)}
+.choice[aria-pressed="true"]{border-color:var(--accent)}
+.choice .big{font-size:36px;font-weight:600;width:44px;text-align:center;color:var(--acctxt)}
+.pbar{height:6px;background:var(--line);border-radius:999px;overflow:hidden}.pbar>div{height:100%;background:var(--ember)}
+.pin{font-size:34px;letter-spacing:.3em;font-weight:600;text-align:center;background:var(--solid);border:1px solid var(--line2);border-radius:15px;padding:10px}
+.tabs2{display:flex;gap:6px;flex-wrap:wrap}
+.tabs2 button{height:36px;padding:0 12px;border-radius:12.5px;font-size:13px;font-weight:600;color:var(--text2);border:1px solid var(--line)}
+.tabs2 button[aria-selected="true"]{color:var(--text);border-color:var(--accent)}
+details>summary{cursor:pointer;font-weight:600;min-height:32px}
+.price{font-weight:700;text-align:right}
+/* sign-up showcase */
+.show{flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:64px;align-items:center;padding:8px 64px 48px}
+.fr.p .show{grid-template-columns:1fr;gap:24px;padding:8px 16px 28px;align-content:start}
+.hero .e{font-family:var(--display);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text2)}
+.hero h1{font-size:68px;line-height:1.02;font-weight:500;letter-spacing:-.035em;margin:14px 0 18px}
+.hero h1 span{color:var(--text2);font-weight:400;display:block}
+.fr.p .hero h1{font-size:38px}
+.hero p{font-size:19px;color:var(--text2);max-width:520px}.fr.p .hero p{font-size:16px}
+.hero .steps5{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.glass{border-radius:25px;padding:26px;display:grid;gap:14px}
+.fr.p .glass{padding:16px}
+/* deep dive drawer */
+#dd{position:absolute;top:0;right:0;bottom:0;width:min(460px,100%);z-index:3;border-left:1px solid var(--line);background:var(--solid);display:grid;grid-template-rows:auto auto 1fr;transform:translateX(102%);transition:transform var(--dur-panel) var(--ease);visibility:hidden}
+#dd.on{transform:none;visibility:visible}
+.ddh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 20px 10px}
+.ddh .k{font-family:var(--display);font-size:12.5px;letter-spacing:.12em;color:var(--acctxt);text-transform:uppercase}
+.ddh h4{margin:4px 0 0;font-size:18px;font-weight:600}
+.ddt{display:flex;gap:6px;padding:0 20px 12px;border-bottom:1px solid var(--line)}
+.ddt button{height:34px;padding:0 12px;border-radius:12.5px;font-size:13px;font-weight:600;color:var(--text2);border:1px solid var(--line)}
+.ddt button[aria-selected="true"]{color:var(--text);border-color:var(--accent)}
+.ddb{overflow:auto;padding:16px 20px;display:grid;gap:12px;align-content:start}
+.src{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:12px;border:1px solid var(--line);border-radius:15px}
+.src b{font-size:14px}.src span{font-size:12.5px;color:var(--muted)}.src em{grid-row:1/3;grid-column:2;font-style:normal;font-family:var(--mono);font-size:12.5px;color:var(--pos);align-self:center}
+.calc{font-family:var(--mono);font-size:13px;line-height:1.7;padding:12px;border:1px solid var(--line);border-radius:15px;color:var(--text2)}
+.calc b{color:var(--text);font-weight:500}
+.tl{display:grid}
+.tl div{display:grid;grid-template-columns:62px 1fr;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.tl div span:first-child{font-family:var(--mono);color:var(--muted)}
+/* motion (M-01..M-06) */
+@keyframes enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.enter{animation:enter var(--dur-enter) var(--ease) both}
+.new{animation:fade var(--dur-base) var(--ease) both}
+.s1{animation:enter var(--dur-enter) var(--ease) both}.s2{animation:enter var(--dur-enter) var(--ease) 60ms both}.s3{animation:enter var(--dur-enter) var(--ease) 120ms both}
+:root[data-motion="reduced"] .enter,:root[data-motion="reduced"] .s1,:root[data-motion="reduced"] .s2,:root[data-motion="reduced"] .s3{animation:fade 120ms linear both}
+@media (prefers-reduced-motion:reduce){:root:not([data-motion="full"]) .enter,:root:not([data-motion="full"]) .s1{animation:fade 120ms linear both}}
+.rt b,.rt span{display:inline!important;font-size:inherit!important}
+.er .rt{display:block;color:var(--text)}
+.fr.p .k4 .n.na{font-size:17px;padding:4px 0}
+
+.r{text-align:right}
+.pinrow{font-weight:700;letter-spacing:.2em}
+
+/* ORVUM Platform (P-16) inside the frame; chart standard P-17 */
+.wk-head{padding:12px 16px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.wk-head h3{font-size:17px;font-weight:600}.wk-head p{margin-top:2px;color:var(--muted);font-size:13.5px}
+.wk-grid{overflow:auto;min-height:0}
+.wk-grid table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+.wk-grid th{position:sticky;top:0;background:#121110;font:500 13.5px/1.2 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.14);text-align:left}
+.wk-grid th.r,.wk-grid td.r{text-align:right}
+.wk-grid td{vertical-align:middle;padding:0 10px;height:36px;border-bottom:1px solid rgba(255,255,255,.055)}
+.wk-grid td.num{font-family:var(--mono)}
+.wk-grid tbody tr{cursor:pointer}.wk-grid tbody tr:hover td{background:rgba(255,255,255,.035)}
+.wk-grid tbody tr[aria-selected="true"] td{background:rgba(252,86,9,.09)}
+.wk-grid td.go{color:var(--muted);width:28px;text-align:center}
+.wk-grid tfoot td{position:sticky;bottom:0;background:#141210;font-weight:600;border-top:1px solid rgba(255,255,255,.18);border-bottom:0}
+.wk-grid .empty{margin:16px}
+.wk-foot{display:flex;flex-wrap:wrap;gap:6px 18px;padding:8px 16px;border-top:1px solid rgba(255,255,255,.08);color:var(--muted);font-size:13.5px;background:#0d0c0b}
+.wk-foot b{color:var(--pos);font-weight:600}.wk-foot b.bad{color:var(--danger)}
+/* chart standard P-17: labels >= 13.5px (HTML text, not scaled SVG), height <= 360, muted axes, legend above in words */
+
+.ill.rdy{cursor:pointer;background:transparent}.ill.rdy:hover{border-color:var(--acctxt);color:var(--text)}
+.rdyov{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.5);display:grid;place-items:start center;padding:84px 16px 16px}
+.rdypop{width:min(580px,100%);max-height:78%;overflow:auto;background:var(--solid);border:1px solid var(--line2);border-radius:17.5px;padding:14px 16px;display:grid;gap:10px}
+.rdypop header{display:flex;justify-content:space-between;align-items:center;gap:10px}.rdypop header b{font-size:15px}
+.rdypop header button{width:32px;height:32px;border:1px solid var(--line2);border-radius:10px;color:var(--text2)}
+.rdypop ul{list-style:none;margin:0;padding:0;display:grid}.rdypop li{display:grid;grid-template-columns:1fr;gap:3px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.rdypop li em{font-style:normal;color:var(--text2)}.rdypop a{color:var(--acctxt);text-decoration:underline}
+.fr.p .rdypop li{grid-template-columns:1fr}.fr.p .rdypop li em{text-align:left}
+
+
+.ill.rdy,.rdypop .note{font-size:13.5px}
+/* P-20 smooth corners (owner decision 17 Nov, DESIGN-CORE v3.9) */
+@supports (corner-shape: squircle){*,*::before,*::after{corner-shape:superellipse(1.6)}}
+@supports (corner-shape: squircle){.tag{corner-shape:round}}
+@supports (corner-shape: squircle){.av{corner-shape:round}}
+@supports (corner-shape: squircle){.er i{corner-shape:round}}
+@supports (corner-shape: squircle){.ill{corner-shape:round}}
+@supports (corner-shape: squircle){.chip{corner-shape:round}}
+@supports (corner-shape: squircle){.chip i{corner-shape:round}}
+@supports (corner-shape: squircle){.pbar{corner-shape:round}}
+@supports (corner-shape: squircle){.pbar>div{corner-shape:round}}
+
+/* K-06 shell: ☰ Menu overlay; module near full screen */
+.mnub{border:1px solid var(--line2);border-radius:15px;padding:5px 12px;font:600 13.5px/1.2 var(--display);letter-spacing:0;text-transform:none;color:var(--text);background:transparent;cursor:pointer}
+.mnub[aria-expanded="true"]{border-color:var(--accent)}
+.mnuov{align-content:flex-start;position:absolute;inset:0;z-index:30;background:rgba(8,7,6,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:84px 16px 16px;display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;overflow:auto}
+.mnucol{width:min(340px,100%);padding:8px;border-radius:25px;display:grid;gap:2px}
+.mnucol .mh{font:500 13px/1 var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:12px 12px 8px}
+.mnuit{display:grid;gap:2px;width:100%;text-align:left;padding:10px 12px;border-radius:15px;font-size:14px;color:var(--text);background:transparent;border:0;cursor:pointer}
+.mnuit small{font-size:13px;color:var(--muted)}
+.mnuit:hover,.mnuit:focus-visible{background:rgba(255,255,255,.06);outline:none}
+.mnuit[aria-current="page"]{box-shadow:inset 2px 0 0 var(--accent)}
+.mnun{flex:1 1 100%;margin:0;font-size:13px;color:var(--muted)}
+.fr.p .mnuov{padding:68px 8px 8px;flex-direction:column;flex-wrap:nowrap}
+
+.empc{max-width:480px;width:100%;margin:0 auto;padding:16px 16px 28px;display:grid;gap:20px;align-content:start}
+.mxr{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+table .tag,table .chip,table .ill,table th,table td,table small,table .note{font-size:13.5px}
+.er .mxr{display:flex!important;align-items:center;justify-content:space-between;gap:12px}
+.er .mxr .chip{display:inline-flex!important;width:auto}
+
+.cmd{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:15px;font-size:13.5px;color:var(--text2);cursor:pointer;white-space:nowrap}
+.cmd svg{width:16px;height:16px}.cmd span{color:var(--text2)}
+.cmd kbd{font:500 13px var(--mono);color:var(--muted);border:1px solid var(--line2);border-radius:8px;padding:1px 6px}
+.cmd:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* owner 22 Nov (DESIGN-CORE, SEAMS v6): number cards like b2 fix-2211 — glass, orange edge, soft glow, 20px radius */
+.k4{border-radius:20px;border:1px solid rgba(252,86,9,.36);background:linear-gradient(165deg,rgba(255,255,255,.10),rgba(255,255,255,.02) 38%,rgba(255,255,255,0) 60%),rgba(22,20,19,.62);box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 -1px 0 rgba(0,0,0,.35) inset,0 22px 50px -20px rgba(0,0,0,.7),0 0 18px rgba(252,86,9,.14);transition:box-shadow .3s,border-color .3s}
+.k4:hover,.k4:focus-visible{border-color:rgba(255,106,36,.8);background:linear-gradient(135deg,rgba(252,86,9,.13),rgba(255,255,255,0) 55%),rgba(24,20,18,.74);box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 22px 50px -20px rgba(0,0,0,.7),0 0 0 1px rgba(252,86,9,.18),0 0 30px rgba(252,86,9,.32)}
+
+#mpos{position:fixed;right:16px;bottom:16px;width:min(360px,calc(100vw - 32px));max-height:55vh;overflow:auto;z-index:60;background:rgba(18,16,14,.97);border:1px solid var(--line2);border-radius:25px;padding:14px 16px;display:grid;gap:8px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+#mpos .mph{display:grid;gap:2px}#mpos .mph b{font-size:15px}
+#mpos .mpi{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;font-size:13.5px;padding:8px 0;border-top:1px solid var(--line)}
+#mpos .note{font-size:13px;color:var(--muted)}
+
+.field textarea{background:var(--solid);border:1px solid var(--line2);border-radius:12.5px;padding:10px 12px;width:100%;font:inherit;color:inherit;resize:vertical}
+.field textarea::placeholder{color:var(--muted)}
+.trr{padding:10px 0;border-top:1px solid var(--line2)}.trr:first-of-type{border-top:0}
+.trr{min-width:0}.trr .grid2>*,.trr .field,.trr .field input,.trr .field select,.trr .field textarea{min-width:0;max-width:100%}
+@media(max-width:520px){.trr .grid2{grid-template-columns:1fr}}
+
+/* SET-A28-02/03 P-24: hero headlines scale with the column and never wrap; role-table headers on one line */
+.hero{container-type:inline-size}
+.hero h1{font-size:min(68px,7.1cqw);white-space:nowrap}
+.hero .h1b{font-size:min(68px,7.1cqw);line-height:1.02;font-weight:400;letter-spacing:-.035em;color:var(--text2);margin:-12px 0 18px;white-space:nowrap}
+.hero h1.h1i{font-size:clamp(22px,5.4cqw,38px)}
+.fr.p .hero h1{font-size:min(38px,8cqw)}.fr.p .hero .h1b{font-size:min(38px,8cqw);margin-top:-8px}
+th{white-space:nowrap}
+/* SET-A28-05 chips inside rules never run past the panel on a phone */
+.trr .chip,.pan .row>.chip{max-width:100%;white-space:normal;height:auto;min-height:26px;line-height:1.3}
+
+/* bare mode: #bare, #bare-start, or ?bare=1&screen=start&dev=p&lv=det — only the product screen */
+:root[data-bare] body{padding:0}
+:root[data-bare] .wrap{gap:0;max-width:none}
+:root[data-bare] .bar,:root[data-bare] #steps,:root[data-bare] #scalenote,:root[data-bare] .wrap>section,:root[data-bare] .wrap>div:first-child{display:none}
+:root[data-bare] .viewport{border:0;border-radius:0}
+:root[data-bare][data-phone] .scaler{margin:0 auto}
+
+:root[data-bare]:not([data-phone]) .fr.d{width:100vw;height:100vh}
+/* inside the hub (bare): the hub already draws "Menu" and the close cross */
+:root[data-bare] .mnub,:root[data-bare] .wh .wr>.x{display:none!important}
+</style>
+<div class="wrap">
+  <div>
+    <div class="eyebrow">ORVUM · Settings &amp; Access · Cinema canon, dark theme (K-03)</div>
+    <h1 style="font-size:30px;font-weight:600;letter-spacing:-.02em;margin-top:6px">First run, people and discounts in dark Cinema</h1>
+    <p class="sub" style="margin-top:6px;max-width:920px">A mockup, not the product, <b>not approved by the owner</b>. Nothing is active until you confirm it (C-05 · Settings First). Synthetic data, PIN always "••••". The sphere and the hub are drawn by the core; this is the workspace panel frame without the sphere. Demo day: Mon 9 Nov 2026, 07:00 Cyprus, week 45, season FW26 (P-13). VAT 19% · company setting (T-12). English is the main language (P-14); one Russian frame is a translation example.</p>
+  </div>
+  <div class="bar">
+    <div class="grp"><span class="small">Device</span><div class="cseg" id="seg-dev"><button data-v="p">Phone 390</button><button data-v="d">Desktop 1440</button></div></div>
+    <div class="grp"><span class="small">Motion</span><div class="cseg" id="seg-motion"><button data-v="full">Animation</button><button data-v="reduced">Reduced motion</button></div></div>
+    <div class="grp" id="grp-w"><span class="small">Width</span><div class="cseg" id="seg-w"><button data-v="1280">1280</button><button data-v="1440">1440</button><button data-v="1920">1920</button></div></div>
+    <div class="grp" id="grp-scale"><span class="small">Scale</span><div class="cseg" id="seg-scale"><button data-v="fit">Fit width</button><button data-v="1">100%</button></div></div>
+  </div>
+  <nav class="steps" id="steps" aria-label="Screens"></nav>
+  <div id="stage"></div>
+  <p class="small" id="scalenote"></p>
+  <section>
+    <div class="eyebrow" style="margin-bottom:8px">Table "element → code / ticket" (C-06) · the selected screen is highlighted</div>
+    <div class="tablewrap"><table id="tbl"></table></div>
+    <p class="small" style="margin-top:8px">"Code today" comes from the handoff note (#1104), the READMEs of the earlier mockups and PROTOTYPE-ONLY.md; the demo was not run. "Prototype" means apps/core-experience, which is not product code.</p>
+  </section>
+  <section class="card2" id="ux">
+    <div class="eyebrow">UX review under C-12 · what was measured, what was not</div>
+    <div class="tablewrap"><table style="min-width:1000px"><thead><tr><th>Screen</th><th>Overview (5 sec): the one action</th><th>Moved to Details / Deep Dive</th><th>Cannot be hidden</th><th>Verdict</th></tr></thead><tbody>
+    <tr><td><b>1 Sign-up</b></td><td>"Create workspace"</td><td>Country, currency, VAT: on "First steps"</td><td>Track A/B choice; the demo sends nothing</td><td><span class="tag">NOT VERIFIED</span></td></tr>
+    <tr><td><b>2 First steps</b></td><td>One "ORVUM prepared": the nearest step</td><td>All 15 steps and the places and data forms are in Details; where a figure comes from is in Deep Dive</td><td>"No data yet" instead of zero; the personal-data warning; STOP/HOLD marks</td><td><span class="tag">NOT VERIFIED</span></td></tr>
+    <tr><td><b>3 People &amp; access</b></td><td>"Invite a person" or "Confirm the change"</td><td>People table, role matrix, log are in Details</td><td>Only the employee knows the PIN; the admin cannot read or set it; access changes need a reason and a second confirmation</td><td><span class="tag">NOT VERIFIED</span></td></tr>
+    <tr><td><b>4 Employee link</b></td><td>"Save PIN and sign in"</td><td>—</td><td>One-time link, 48 hours; PIN shown as "••••"</td><td><span class="tag">NOT VERIFIED</span></td></tr>
+    <tr><td><b>5 Discounts &amp; loyalty</b> (v1, #826; P-12)</td><td>The next step by state (level, rule, confirm, test)</td><td>Levels, rules, limits, below cost, basket are tabs in Details</td><td>A rule conflict is never resolved silently; never-discounted list; a second person confirms; the advisor never sees the cost</td><td><span class="tag">NOT VERIFIED</span></td></tr>
+    <tr><td><b>6 Roles &amp; rights</b></td><td>"Grant a scoped right only when needed"</td><td>Matrix and grants in Details</td><td>Admin by title has no money or stock authority; strictest rule wins</td><td><span class="tag">NOT VERIFIED</span></td></tr>
+    <tr><td><b>8 Commission plans</b></td><td>Choose a plan type, simulate, then submit</td><td>Plan builder, simulator, history in Details</td><td>OFF is the default; returns reverse exactly once; accrual is not payroll; provisional GP is never final</td><td><span class="tag">NOT VERIFIED</span></td></tr>
+    <tr><td><b>9 Notifications</b></td><td>Set recipients for the first class</td><td>Classes, quiet hours, lifecycle in Details</td><td>Security notices cannot be disabled; unread is not negligence; no client data in previews</td><td><span class="tag">NOT VERIFIED</span></td></tr>
+    <tr><td><b>10 Recognition</b></td><td>Choose who may give badges</td><td>Rules, badges, feed moderation in Details</td><td>Public wall off by default; badges only for positive confirmed events; no client data in posts; badge is not pay</td><td><span class="tag">NOT VERIFIED</span></td></tr>
+    <tr><td><b>3 Company &amp; stores, 11 Data sources, 12 Agents, 13 Product card</b></td><td>One "ORVUM prepared" action each</td><td>Tables and forms in Details</td><td>Cost hidden from advisors; stock "not connected" is never zero; agents start off</td><td><span class="tag">NOT VERIFIED</span></td></tr>
+    <tr><td><b>14 Contracts, 15 Developer platform</b> (outside v1)</td><td>"Add an agreement" / "Create an API client"</td><td>Terms and rights in Details</td><td>A model cannot activate a legal term; no external authority over money or stock</td><td><span class="tag">NOT VERIFIED</span></td></tr>
+    </tbody></table></div>
+    <ul class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;color:var(--text2)">
+      <li><b>Measured:</b> the basket arithmetic in D29 (browser run), and that every screen opens without JS errors.</li>
+      <li><b>NOT TESTED:</b> steps against CURRENT (the prototype has no path from zero), timing, a real user, 320 px, 200% zoom, keyboard, Safari/iPhone, an independent reviewer. No screen has a PASS.</li>
+      <li><b>Outside v1:</b> M19 Contracts and M30 Developer platform are drawn with the marks "outside v1 · idea for owner decision" and "illustration — not built yet". Recognition and Commission Simulator are owner-requested or proposals and are marked so.</li>
+      <li><b>Against the reference:</b> tokens and classes come from canon-cinema-v1/index.html; a pixel comparison was not done.</li>
+    </ul>
+  </section>
+</div>
+<link rel="stylesheet" href="settings.platform.css"><script src="settings.platform.js"></script>
+<div hidden id="logos"><svg class="logo-d" role="img" aria-label="ORVUM" xmlns="http://www.w3.org/2000/svg"  viewBox="0 0 483.83 80.00">
+<rect width="100%" height="100%" fill="#0E0F10"/>
+<g transform="translate(12,10.0) scale(0.2097902097902098)"><g transform="translate(-37,-30)"><path d="M 328 88 L 341 179 L 367 195 L 379 200 L 550 314 L 478 236 L 421 177 L 336 94 Z M 258 87 L 149 194 L 37 314 L 209 199 L 221 194 L 246 178 Z" fill="#FFFFFF" fill-rule="evenodd"/>
+<path d="M 287 30 L 287 315 L 299 315 L 299 30 Z" fill="#FC5609" fill-rule="evenodd"/></g></g>
+<g transform="translate(149.83216783216784,17.0) scale(0.35384615384615387)"><g fill="#FFFFFF" fill-rule="evenodd">
+  <path d="M72 0
+           C29 0 2 25 2 65
+           C2 105 29 130 72 130
+           C115 130 142 105 142 65
+           C142 25 115 0 72 0 Z
+           M72 8
+           C107 8 128 30 128 65
+           C128 100 107 122 72 122
+           C37 122 16 100 16 65
+           C16 30 37 8 72 8 Z"/>
+  <path d="M205 0 H220 V130 H205 Z
+           M220 0 H281
+           C310 0 327 13 327 36
+           C327 57 312 69 288 72
+           L333 130 H316 L271 73 H220 V62 H279
+           C298 62 312 53 312 37
+           C312 21 299 11 280 11 H220 Z"/>
+  <path d="M395 0 H412 L462 109 L513 0 H522 L468 130 H456 Z"/>
+  <path d="M592 0 H607 V80
+           C607 108 621 121 649 121
+           C676 121 690 108 690 80
+           V0 H699 V81
+           C699 115 682 130 649 130
+           C612 130 592 114 592 81 Z"/>
+  <path d="M770 130 V0 H785 L841 91 L897 0 H910 V130 H895 V24 L847 104 H835 L785 24 V130 Z"/>
+</g></g>
+</svg></div>
+<template id="ru-d"><div class="top"><svg class="logo-d" role="img" aria-label="ORVUM" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 483.83 80.00">
+<rect width="100%" height="100%" fill="#0E0F10"></rect>
+<g transform="translate(12,10.0) scale(0.2097902097902098)"><g transform="translate(-37,-30)"><path d="M 328 88 L 341 179 L 367 195 L 379 200 L 550 314 L 478 236 L 421 177 L 336 94 Z M 258 87 L 149 194 L 37 314 L 209 199 L 221 194 L 246 178 Z" fill="#FFFFFF" fill-rule="evenodd"></path>
+<path d="M 287 30 L 287 315 L 299 315 L 299 30 Z" fill="#FC5609" fill-rule="evenodd"></path></g></g>
+<g transform="translate(149.83216783216784,17.0) scale(0.35384615384615387)"><g fill="#FFFFFF" fill-rule="evenodd">
+  <path d="M72 0
+           C29 0 2 25 2 65
+           C2 105 29 130 72 130
+           C115 130 142 105 142 65
+           C142 25 115 0 72 0 Z
+           M72 8
+           C107 8 128 30 128 65
+           C128 100 107 122 72 122
+           C37 122 16 100 16 65
+           C16 30 37 8 72 8 Z"></path>
+  <path d="M205 0 H220 V130 H205 Z
+           M220 0 H281
+           C310 0 327 13 327 36
+           C327 57 312 69 288 72
+           L333 130 H316 L271 73 H220 V62 H279
+           C298 62 312 53 312 37
+           C312 21 299 11 280 11 H220 Z"></path>
+  <path d="M395 0 H412 L462 109 L513 0 H522 L468 130 H456 Z"></path>
+  <path d="M592 0 H607 V80
+           C607 108 621 121 649 121
+           C676 121 690 108 690 80
+           V0 H699 V81
+           C699 115 682 130 649 130
+           C612 130 592 114 592 81 Z"></path>
+  <path d="M770 130 V0 H785 L841 91 L897 0 H910 V130 H895 V24 L847 104 H835 L785 24 V130 Z"></path>
+</g></g>
+</svg><span class="pick panel"><span>Company</span><b>Sample Retail Ltd</b></span><span class="pick panel"><span>Сезон</span><b>FW26</b></span><span class="pick panel"><span>Сегодня</span><b>Пн 9 ноя 2026 · 07:00 Кипр · W45</b></span><span class="sp"></span><span class="pick panel prev"><em>PREVIEW</em><span>· as</span><b>Owner</b></span><span class="pick panel"><b>Dark</b></span><span class="ib panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l2 2H4zM10 21h4"></path></svg></span><span class="av panel">Вы</span></div><div class="work panel"><div class="wh"><div><div class="k"><span>Workspace · Settings &amp; Access · First run</span><span class="ill">Mockup · 7 items not built yet ⓘ</span></div><h2>Первые шаги</h2><p><b>0 из 15</b> шагов сделано. Цифры без данных показаны как «ещё нет данных», не нулём.</p></div><div class="wr"><div class="lv" role="group" aria-label="Глубина"><button data-lv="ov" aria-pressed="true"><b>Overview</b><small>5 sec</small></button><button data-lv="det" aria-pressed="false"><b>Details</b><small>5 min</small></button><button data-act="ddopen" aria-pressed="false"><b>Deep Dive</b><small>proof</small></button></div><span class="x" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></span></div></div><div class="wb s1"><div class="kp s1"><button class="k4" data-dd="steps"><span class="l">Шагов сделано<i>⤢</i></span><span class="n">0<span style="font-size:20px;color:var(--text2)"> из 15</span></span><span class="d">Путь A–Я</span><span class="f">Ваши действия</span></button><button class="k4" data-dd="sku"><span class="l">SKU в каталоге<i>⤢</i></span><span class="n na">Ещё нет данных</span><span class="d">Загрузите товары</span><span class="f">Данные · неизвестно</span></button><button class="k4" data-dd="stock"><span class="l">Остаток на открытие<i>⤢</i></span><span class="n na">Ещё нет данных</span><span class="d">Загрузите остатки</span><span class="f">Данные · неизвестно</span></button><button class="k4" data-dd="sales"><span class="l">Продажи<i>⤢</i></span><span class="n na">Ещё нет данных</span><span class="d">Первая продажа откроет цифру</span><span class="f">Касса · не использовалась</span></button></div><div class="s2"><div class="next"><div><div class="e">ORVUM prepared · следующий шаг</div><b>Company</b><p>Юр. данные, страна, валюта, НДС</p></div><button class="btn p" data-act="go" data-v="places">Начать</button><div class="who">Решаете вы. Ничего не меняется, пока вы не нажмёте.</div></div></div><div class="s3"><div class="exc"><h3>Требует внимания<small>3</small></h3><button class="er" data-dd="steps"><i class="d"></i><div><b>Нет ни одного места</b><span>Без магазина некуда входить сотрудникам и некуда класть остатки</span></div><em>Deep Dive ›</em></button><button class="er" data-dd="people"><i class="w"></i><div><b>Кроме вас здесь никого нет</b><span>Пригласите продавца или управляющего</span></div><em>Deep Dive ›</em></button><button class="er" data-dd="sku"><i class="n"></i><div><b>Каталога ещё нет</b><span>Загрузите товары: касса и остатки ждут их</span></div><em>Deep Dive ›</em></button></div></div></div><aside id="dd" aria-label="Deep Dive"></aside></div></template>
+<template id="ru-p"><div class="top"><span class="sp" style="flex:none"><svg class="logo-d" role="img" aria-label="ORVUM" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 483.83 80.00">
+<rect width="100%" height="100%" fill="#0E0F10"></rect>
+<g transform="translate(12,10.0) scale(0.2097902097902098)"><g transform="translate(-37,-30)"><path d="M 328 88 L 341 179 L 367 195 L 379 200 L 550 314 L 478 236 L 421 177 L 336 94 Z M 258 87 L 149 194 L 37 314 L 209 199 L 221 194 L 246 178 Z" fill="#FFFFFF" fill-rule="evenodd"></path>
+<path d="M 287 30 L 287 315 L 299 315 L 299 30 Z" fill="#FC5609" fill-rule="evenodd"></path></g></g>
+<g transform="translate(149.83216783216784,17.0) scale(0.35384615384615387)"><g fill="#FFFFFF" fill-rule="evenodd">
+  <path d="M72 0
+           C29 0 2 25 2 65
+           C2 105 29 130 72 130
+           C115 130 142 105 142 65
+           C142 25 115 0 72 0 Z
+           M72 8
+           C107 8 128 30 128 65
+           C128 100 107 122 72 122
+           C37 122 16 100 16 65
+           C16 30 37 8 72 8 Z"></path>
+  <path d="M205 0 H220 V130 H205 Z
+           M220 0 H281
+           C310 0 327 13 327 36
+           C327 57 312 69 288 72
+           L333 130 H316 L271 73 H220 V62 H279
+           C298 62 312 53 312 37
+           C312 21 299 11 280 11 H220 Z"></path>
+  <path d="M395 0 H412 L462 109 L513 0 H522 L468 130 H456 Z"></path>
+  <path d="M592 0 H607 V80
+           C607 108 621 121 649 121
+           C676 121 690 108 690 80
+           V0 H699 V81
+           C699 115 682 130 649 130
+           C612 130 592 114 592 81 Z"></path>
+  <path d="M770 130 V0 H785 L841 91 L897 0 H910 V130 H895 V24 L847 104 H835 L785 24 V130 Z"></path>
+</g></g>
+</svg></span><span class="sp"></span><span class="ib panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l2 2H4zM10 21h4"></path></svg></span><span class="av panel">Вы</span></div><div class="work panel"><div class="wh"><div><div class="k"><span>Workspace · Settings &amp; Access · First run</span><span class="ill">Mockup · 7 items not built yet ⓘ</span></div><h2>Первые шаги</h2><p><b>0 из 15</b> шагов сделано. Цифры без данных показаны как «ещё нет данных», не нулём.</p></div><div class="wr"><div class="lv" role="group" aria-label="Глубина"><button data-lv="ov" aria-pressed="true"><b>Overview</b><small>5 sec</small></button><button data-lv="det" aria-pressed="false"><b>Details</b><small>5 min</small></button><button data-act="ddopen" aria-pressed="false"><b>Deep Dive</b><small>proof</small></button></div><span class="x" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></span></div></div><div class="wb s1"><div class="kp s1"><button class="k4" data-dd="steps"><span class="l">Шагов сделано<i>⤢</i></span><span class="n">0<span style="font-size:20px;color:var(--text2)"> из 15</span></span><span class="d">Путь A–Я</span><span class="f">Ваши действия</span></button><button class="k4" data-dd="sku"><span class="l">SKU в каталоге<i>⤢</i></span><span class="n na">Ещё нет данных</span><span class="d">Загрузите товары</span><span class="f">Данные · неизвестно</span></button><button class="k4" data-dd="stock"><span class="l">Остаток на открытие<i>⤢</i></span><span class="n na">Ещё нет данных</span><span class="d">Загрузите остатки</span><span class="f">Данные · неизвестно</span></button><button class="k4" data-dd="sales"><span class="l">Продажи<i>⤢</i></span><span class="n na">Ещё нет данных</span><span class="d">Первая продажа откроет цифру</span><span class="f">Касса · не использовалась</span></button></div><div class="s2"><div class="next"><div><div class="e">ORVUM prepared · следующий шаг</div><b>Company</b><p>Юр. данные, страна, валюта, НДС</p></div><button class="btn p" data-act="go" data-v="places">Начать</button><div class="who">Решаете вы. Ничего не меняется, пока вы не нажмёте.</div></div></div><div class="s3"><div class="exc"><h3>Требует внимания<small>3</small></h3><button class="er" data-dd="steps"><i class="d"></i><div><b>Нет ни одного места</b><span>Без магазина некуда входить сотрудникам и некуда класть остатки</span></div><em>Deep Dive ›</em></button><button class="er" data-dd="people"><i class="w"></i><div><b>Кроме вас здесь никого нет</b><span>Пригласите продавца или управляющего</span></div><em>Deep Dive ›</em></button><button class="er" data-dd="sku"><i class="n"></i><div><b>Каталога ещё нет</b><span>Загрузите товары: касса и остатки ждут их</span></div><em>Deep Dive ›</em></button></div></div></div><aside id="dd" aria-label="Deep Dive"></aside></div></template>
+
+<script src="settings.1.js"></script>
+
+<script src="../demo.js"></script>

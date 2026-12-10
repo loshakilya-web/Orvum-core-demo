@@ -1,0 +1,14 @@
+﻿Brand;Style code;Style description;SKU;Colour;Size;EAN;Category;Season;Cost excl. VAT;Retail incl. VAT;Currency;Store;Qty on hand
+Halvard;A98-7001;Quilted Field Jacket;A98-7001-BLA-S;Black;S;2098765000012;Outerwear;AW26;145,00;420,00;EUR;Central;2
+Halvard;A98-7001;Quilted Field Jacket;A98-7001-BLA-M;Black;M;2098765000029;Outerwear;AW26;145,00;420,00;EUR;Central;3
+Halvard;A98-7001;Quilted Field Jacket;A98-7001-BLA-M;Black;M;2098765000029;Outerwear;AW26;145,00;420,00;EUR;Central;3
+Halvard;A98-7001;Quilted Field Jacket;A98-7001-BLA-L;Black;L;2098765000036;Outerwear;AW26;145,00;420,00;EUR;Central;1
+Halvard;A98-7001;Quilted Field Jacket;A98-7001-NAV-M;Navy;M;2098765000043;Outerwear;AW26;145,00;420,00;EUR;Central;2
+Mirelle;A98-7002;Bias Silk Skirt;A98-7002-IVO-XS;Ivory;XS;2098765000050;Womenswear;AW26;62,50;240,00;EUR;Harbour;1
+Mirelle;A98-7002;Bias Silk Skirt;A98-7002-IVO-S;Ivory;S;2098765000067;Womenswear;AW26;62,50;240,00;EUR;Harbour;
+Mirelle;A98-7002;Bias Silk Skirt;A98-7002-IVO-M;Ivory;M;2098765000074;Womenswear;AW26;62,50;240,00;EUR;Harbour;2
+Studio Kael;A98-7003;Lambswool Crew;A98-7003-OAT-S;Oat;S;2098765000081;Knitwear;AW26;41,00;165,00;EUR;Central;3
+Studio Kael;A98-7003;Lambswool Crew;A98-7003-OAT-M;Oat;M;2098765000098;Knitwear;AW26;41,00;165,00;EUR;Central;4
+Studio Kael;A98-7003;Lambswool Crew;A98-7003-OAT-L;Oat;L;2098765000107;Knitwear;AW26;41,00;165,00;EUR;Central;2
+Studio Kael;A98-7003;Lambswool Crew;A98-7003-CHA-M;Charcoal;M;2098765000111;Knitwear;AW26;41,00;165,00;EUR;Central;2
+Halvard;;Storm Parka;;Black;M;;Outerwear;AW26;290,00;790,00;EUR;Central;1
