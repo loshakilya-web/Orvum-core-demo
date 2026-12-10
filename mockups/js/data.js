@@ -38,8 +38,8 @@ export const STYLES = [
 // in_transit / reserved / receiving are never added to available (T-02, Deep Dive Stock).
 export const STOCK = [
   { sku: 'AV-08-36', style: 'AV-08', size: '36', store: 'hg', onHand: 1, available: 1, reserved: 0, inTransit: 0, receiving: 0 },
-  { sku: 'AV-08-38', style: 'AV-08', size: '38', store: 'hg', onHand: 2, available: 1, reserved: 1, inTransit: 0, receiving: 0, reservedSince: '2026-11-02', reservedFor: 'c-007' },
-  { sku: 'AV-08-40', style: 'AV-08', size: '40', store: 'hg', onHand: 0, available: 0, reserved: 0, inTransit: 2, receiving: 0 },
+  { sku: 'AV-08-38', style: 'AV-08', size: '38', store: 'hg', onHand: 4, available: 3, reserved: 1, inTransit: 0, receiving: 0, reservedSince: '2026-11-02', reservedFor: 'c-007' }, // +3 accepted from SH-AV-311
+  { sku: 'AV-08-40', style: 'AV-08', size: '40', store: 'hg', onHand: 0, available: 0, reserved: 0, inTransit: 0, receiving: 2 }, // counted 2 of 3; act DA-0418 open, not yet available
   { sku: 'AV-08-38', style: 'AV-08', size: '38', store: 'ot', onHand: 3, available: 3, reserved: 0, inTransit: 0, receiving: 0 },
   { sku: 'AV-08-42', style: 'AV-08', size: '42', store: 'ot', onHand: 4, available: 4, reserved: 0, inTransit: 0, receiving: 0 },
   { sku: 'AV-21-38', style: 'AV-21', size: '38', store: 'hg', onHand: 0, available: 0, reserved: 0, inTransit: 0, receiving: 3 },
@@ -102,7 +102,7 @@ export const OTB = {
   season: 'FW26', approvedLimit: 18000000, reserve: 900000, currency: 'EUR', approvedBy: 'viktor',
   brands: [
     { brand: 'av', limit: 9500000, ordered: 9100000, confirmed: 8800000, received: 6100000, cancelled: 300000, proposed: 0 },
-    { brand: 'cb', limit: 7600000, ordered: 8240000, confirmed: 8240000, received: 5900000, cancelled: 0, proposed: 0 },
+    { brand: 'cb', limit: 7600000, ordered: 8170000, confirmed: 8170000, received: 5900000, cancelled: 0, proposed: 0 },
   ],
 };
 export const ORDERS = [

@@ -84,7 +84,7 @@ export function read(role, kind, params = {}) {
         const row = { ...x, brand: st.brand, category: st.category, gender: st.gender, name: st.name,
           grossNet: netOf(x.grossInclVat), discountNet: netOf(x.discountInclVat), returnsNet: netOf(x.returnsInclVat), net,
           vat: (x.grossInclVat - x.discountInclVat - x.returnsInclVat) - net };
-        if (r.cost) { row.cogs = st.id === 'CB-Belt' ? null : x.units * st.cost; row.gp = row.cogs == null ? null : net - row.cogs; row.gm = row.cogs == null || net === 0 ? null : Math.round((row.gp / net) * 1000) / 10; }
+        if (r.cost) { const returnedUnits = Math.round(x.returnsInclVat / st.retail); row.cogs = st.id === 'CB-Belt' ? null : (x.units - returnedUnits) * st.cost; row.gp = row.cogs == null ? null : net - row.cogs; row.gm = row.cogs == null || net === 0 ? null : Math.round((row.gp / net) * 1000) / 10; }
         return row;
       });
     }
